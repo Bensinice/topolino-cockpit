@@ -248,10 +248,24 @@ $('spPlay').onclick=spToggle;
 $('spNext').onclick=()=>spFetch('/me/player/next',{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr);
 $('spPrev').onclick=()=>spFetch('/me/player/previous',{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr);
 $('spOut').onclick=()=>{sp={};save('tc-sp',sp);spRefresh()};
-let lists=[];
-async function spLists(){try{const j=await spFetch('/me/playlists?limit=30');lists=j.items.filter(Boolean);$('spLists').innerHTML=lists.map((p,i)=>`<button class="btn" data-pl="${i}">${esc(p.name)}</button>`).join('')||'<p class="empty">Keine Playlists.</p>'}catch(e){}}
-$('spLists').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;audio.pause();mode='spotify';
-  spFetch('/me/player/play',{method:'PUT',body:JSON.stringify({context_uri:lists[+b.dataset.pl].uri})}).then(()=>{spMsg('');setTimeout(spRefresh,600)}).catch(spErr)};
+let lists=[],openPl=null,tracks=[];
+const img=(a,s)=>{const u=a?.[a.length>1?1:0]?.url||a?.[0]?.url;return u?`<img src="${esc(u)}" alt="" style="width:${s}px;height:${s}px;border-radius:10px;object-fit:cover;flex:none">`:''};
+const spPlay=body=>{audio.pause();mode='spotify';return spFetch('/me/player/play',{method:'PUT',body:JSON.stringify(body)}).then(()=>{spMsg('');setTimeout(spRefresh,600)}).catch(spErr)};
+async function spLists(){try{const j=await spFetch('/me/playlists?limit=50');lists=j.items.filter(Boolean);drawLists()}catch(e){$('spLists').innerHTML='<p class="empty">Playlists konnten nicht geladen werden.</p>'}}
+function drawLists(){openPl=null;$('spLists').style.gridTemplateColumns='';
+  $('spLists').innerHTML=lists.map((p,i)=>`<button class="btn" data-pl="${i}" style="flex-direction:column;padding:12px">${img(p.images,120)}<span>${esc(p.name)}<small>${esc(p.tracks?.total??p.items?.total??'')} Songs</small></span></button>`).join('')||'<p class="empty">Keine Playlists.</p>'}
+async function openList(i){openPl=lists[i];const box=$('spLists');box.style.gridTemplateColumns='minmax(0,1fr)';
+  box.innerHTML='<p class="empty">Lade Songs …</p>';
+  try{tracks=[];let url=`/playlists/${openPl.id}/tracks?limit=100&fields=next,items(track(name,uri,artists(name),album(images)))`;
+    while(url&&tracks.length<300){const j=await spFetch(url);tracks.push(...j.items.map(x=>x.track).filter(t=>t&&t.uri));url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}}
+  catch(e){box.innerHTML='<button class="btn" data-back>‹ Alle Playlists</button><p class="empty">Songs konnten nicht geladen werden (bei Spotify-eigenen Mixen sperrt Spotify das).</p>';return}
+  box.innerHTML=`<div class="row" style="margin:0"><button class="btn" data-back>‹ Alle Playlists</button><button class="btn g" data-all>▶ ${esc(openPl.name)} abspielen</button></div>`+
+    tracks.map((t,i)=>`<button class="btn" data-tr="${i}" style="justify-content:flex-start;text-align:left;min-height:64px">${img(t.album?.images,48)}<span>${esc(t.name)}<small>${esc(t.artists.map(a=>a.name).join(', '))}</small></span></button>`).join('')}
+$('spLists').onclick=e=>{const pl=e.target.closest('[data-pl]'),tr=e.target.closest('[data-tr]');
+  if(e.target.closest('[data-back]'))return drawLists();
+  if(e.target.closest('[data-all]'))return spPlay({context_uri:openPl.uri});
+  if(tr)return spPlay({context_uri:openPl.uri,offset:{uri:tracks[+tr.dataset.tr].uri}});
+  if(pl)openList(+pl.dataset.pl)};
 (async()=>{const q=new URLSearchParams(location.search);
   if(q.get('code')&&sp.ver){try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:sp.id,code_verifier:sp.ver});location.hash='spotify'}catch(e){spMsg('Anmeldung fehlgeschlagen – stimmt die Redirect-URI?')}history.replaceState(null,'',REDIR+location.hash)}
   if(sp.at){spRefresh();spLists();spTimer=setInterval(()=>{if(!document.hidden)spRefresh()},5000)}else spRefresh()})();
