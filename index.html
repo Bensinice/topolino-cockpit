@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d2a2c">
+<title>Topolino Cockpit</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#bfe6d8,#0d2a2c);--card:light-dark(#f7fbf9,#163b3e);--ink:light-dark(#0d2a2c,#e9f6f1);--soft:light-dark(#3f6563,#9cc5bb);--acc:#ffd23f;--line:light-dark(#9fd3c2,#24585b);--sp:#1ed760}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(96px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button,input,a.btn{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px max(4vw,16px) 6px}
+.clock{font-size:clamp(44px,13vw,72px);font-weight:800;line-height:1}
+.date{color:var(--soft);font-size:16px;text-align:right}
+.wrap{padding:10px max(4vw,16px) 28px;max-width:900px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{border:0;border-radius:28px;background:var(--card);min-height:clamp(140px,32vw,210px);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:20px;cursor:pointer;text-align:left;box-shadow:0 6px 0 var(--line)}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
+.tile svg{width:52px;height:52px}.tile b{font-size:clamp(22px,6vw,30px)}.tile small{display:block;color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+.bar{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.back{border:0;background:var(--acc);color:#0d2a2c;border-radius:999px;min-height:56px;padding:0 24px;font-weight:800;cursor:pointer}
+h2{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:68px;padding:10px 14px;border-radius:20px;background:var(--card);text-decoration:none;font-weight:600;font-size:18px;border:0;cursor:pointer;box-shadow:0 4px 0 var(--line);position:relative;gap:8px}
+.btn small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.btn.on{outline:3px solid var(--acc)}
+.y{background:var(--acc);color:#0d2a2c;box-shadow:none}
+.g{background:var(--sp);color:#06210f;box-shadow:none}
+.x{position:absolute;top:2px;right:4px;border:0;background:none;color:var(--soft);font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
+input{width:100%;min-height:58px;border-radius:18px;border:2px solid var(--line);background:var(--card);padding:0 18px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.row>*{flex:1 1 140px}
+.lbl{margin:22px 0 8px;color:var(--soft);font-size:15px}
+.empty,.note{color:var(--soft);font-size:14px}
+.add{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:12px}
+@media(max-width:600px){.add{grid-template-columns:minmax(0,1fr)}}
+#map{height:46vh;min-height:280px;border-radius:24px;overflow:hidden;background:var(--card)}
+.turn{display:flex;gap:14px;align-items:center;background:#0d2a2c;color:#fff;border-radius:22px;padding:14px 18px;margin-bottom:12px}
+.turn b{font-size:clamp(22px,6vw,30px);line-height:1.1}.turn .d{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--acc);white-space:nowrap}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-weight:600;margin:10px 0}.stats span{white-space:nowrap}
+.warn{background:#ffe9a8;color:#3b2a00;border-radius:16px;padding:10px 14px;font-size:15px;margin:10px 0}
+.res{display:grid;gap:8px;margin-top:8px}.res button{justify-content:flex-start;text-align:left;min-height:56px;font-size:16px}
+.now{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:24px;padding:14px}
+.now img{width:96px;height:96px;border-radius:14px;object-fit:cover;background:var(--line)}
+.now b{display:block;font-size:22px;line-height:1.15}.now span{color:var(--soft)}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.ctl .btn{min-height:80px;font-size:30px}
+.mini{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));background:#0d2a2c;color:#fff;z-index:900}
+.mini .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
+.mini button{border:0;background:var(--acc);color:#0d2a2c;border-radius:999px;min-width:56px;min-height:56px;font-size:22px;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></header>
+<main class="wrap">
+
+<section id="home" class="grid">
+  <button class="tile" data-go="radio"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="6" y="16" width="36" height="24" rx="6"/><path d="M14 16 34 6"/><circle cx="17" cy="28" r="5"/><path d="M28 24h8M28 30h8"/></svg><span><b>Radio</b><small>Läuft direkt hier</small></span></button>
+  <button class="tile" data-go="navi"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 4 40 42 24 34 8 42Z" fill="var(--acc)"/></svg><span><b>Navi</b><small>Ohne Autobahn</small></span></button>
+  <button class="tile" data-go="spotify"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><path d="M13 18c8-3 16-2 23 2M15 25c6-2 12-1 18 2M17 31c5-1 9-1 13 1"/></svg><span><b>Spotify</b><small id="spTile">Verbinden</small></span></button>
+  <button class="tile" data-go="telefon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M10 6h8l4 10-5 4a24 24 0 0 0 11 11l4-5 10 4v8a4 4 0 0 1-4 4C20 42 6 28 6 10a4 4 0 0 1 4-4Z"/></svg><span><b>Telefon</b><small>Favoriten & Wählen</small></span></button>
+</section>
+
+<section id="radio" hidden>
+  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Radio</h2></div>
+  <p class="lbl" style="margin-top:0">Meine Sender</p>
+  <div class="list" id="rFav"></div>
+  <p class="lbl">Sender suchen</p>
+  <form id="rSearch" class="row"><input id="rQ" placeholder="z. B. 1LIVE, SWR3, bigFM" autocomplete="off"><button class="btn y" style="flex:0 0 auto">Suchen</button></form>
+  <div class="list" id="rRes"></div>
+  <p class="note">Tippen = abspielen, ☆ = zu „Meine Sender“. Senderliste: radio-browser.info</p>
+</section>
+
+<section id="navi" hidden>
+  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Navi</h2></div>
+  <div class="turn" id="turn" hidden><div class="d" id="tDist"></div><b id="tText"></b></div>
+  <form id="nSearch" class="row"><input id="nQ" placeholder="Wohin? Adresse oder Ort" autocomplete="off"><button class="btn y" style="flex:0 0 auto">Suchen</button></form>
+  <div class="res" id="nRes"></div>
+  <div class="stats" id="nStats"></div>
+  <div id="nWarn"></div>
+  <div id="map"></div>
+  <div class="row" id="nBtns" hidden>
+    <button class="btn y" id="nStart">Navigation starten</button>
+    <button class="btn" id="nStop">Beenden</button>
+    <a class="btn" id="nGm" target="_blank" rel="noopener">In Google Maps</a>
+  </div>
+  <p class="lbl">Meine Ziele</p>
+  <div class="list" id="pList"></div>
+  <form class="add" id="pAdd"><input id="pName" placeholder="Name, z. B. Zuhause" autocomplete="off"><input id="pAddr" placeholder="Adresse" autocomplete="off"><button class="btn y">Speichern</button></form>
+  <p class="note">Routen meiden immer Autobahnen und sind auf max. 45 km/h gerechnet. Achte trotzdem auf Schilder: Kraftfahrstraßen (blaues Auto-Schild) sind für den Topolino auch verboten. Karte © OpenStreetMap, Routen: OSRM.</p>
+</section>
+
+<section id="spotify" hidden>
+  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Spotify</h2></div>
+  <div id="spSetup" hidden>
+    <p>Einmalig einrichten: Füge hier die <b>Client ID</b> deiner Spotify-App ein (Anleitung bekommst du von Claude).</p>
+    <p class="note">Redirect-URI für das Spotify-Dashboard: <code id="spUri"></code></p>
+    <form id="spForm" class="row"><input id="spId" placeholder="Client ID" autocomplete="off"><button class="btn g" style="flex:0 0 auto">Verbinden</button></form>
+  </div>
+  <div id="spMain" hidden>
+    <div class="now"><img id="spImg" alt=""><div><b id="spTitle">Nichts läuft</b><span id="spArtist">Starte Spotify einmal kurz auf dem Handy</span></div></div>
+    <div class="ctl"><button class="btn" id="spPrev" aria-label="Zurück">⏮</button><button class="btn g" id="spPlay" aria-label="Play/Pause">▶</button><button class="btn" id="spNext" aria-label="Weiter">⏭</button></div>
+    <div id="spMsg" class="note"></div>
+    <p class="lbl">Meine Playlists</p>
+    <div class="list" id="spLists"></div>
+    <div class="row"><a class="btn" href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify-App öffnen</a><button class="btn" id="spOut">Abmelden</button></div>
+    <p class="note">Steuern geht nur mit Spotify Premium.</p>
+  </div>
+</section>
+
+<section id="telefon" hidden>
+  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Telefon</h2></div>
+  <div class="list" id="cList"></div>
+  <form class="add" id="cAdd"><input id="cName" placeholder="Name" autocomplete="off"><input id="cNum" placeholder="Nummer" inputmode="tel" autocomplete="off"><button class="btn y">Speichern</button></form>
+  <p class="lbl">Nummer wählen</p>
+  <div class="row"><input id="dial" inputmode="tel" placeholder="Nummer eingeben"><a class="btn y" id="dialBtn" href="tel:">Anrufen</a></div>
+</section>
+</main>
+
+<div class="mini" id="mini" hidden><div class="t" id="miniT"></div><button id="miniB" aria-label="Play/Pause">⏸</button></div>
+<audio id="audio" preload="none"></audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const km=m=>m>=1000?(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km':Math.round(m/10)*10+' m';
+const mins=s=>{const m=Math.round(s/60);return m<60?m+' Min':Math.floor(m/60)+' Std '+(m%60)+' Min'};
+
+/* Uhr + Ansichten */
+const tick=()=>{const n=new Date();$('clock').textContent=n.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});$('date').textContent=n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})};
+tick();setInterval(tick,10000);
+const views=['radio','navi','spotify','telefon'];
+let map=null;
+const show=()=>{const h=location.hash.slice(1),v=views.includes(h)?h:'';$('home').hidden=!!v;views.forEach(x=>$(x).hidden=x!==v);if(v==='navi')initMap();if(v==='spotify')spRefresh();scrollTo(0,0)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)location.hash=b.dataset.go||'start'});
+addEventListener('hashchange',show);
+
+/* ---------- Mini-Player ---------- */
+const audio=$('audio');let mode='';
+const mini=(t,playing)=>{$('mini').hidden=!t;$('miniT').textContent=t||'';$('miniB').textContent=playing?'⏸':'▶'};
+$('miniB').onclick=()=>{if(mode==='radio'){audio.paused?audio.play():audio.pause()}else if(mode==='spotify')spToggle()};
+audio.onplay=()=>mini('📻 '+(cur?.name||''),true);audio.onpause=()=>mini('📻 '+(cur?.name||''),false);
+
+/* ---------- Radio ---------- */
+const API='https://de1.api.radio-browser.info/json/stations';
+let favs=load('tc-rfav',[]),cur=null;
+const card=(s,i,fav)=>`<button class="btn${cur&&cur.url===s.url?' on':''}" data-r="${fav?'f':'r'}${i}"><span>${esc(s.name)}<small>${esc(s.tags||'')}</small></span>${fav?`<span class="x" data-rdel="${i}">×</span>`:`<span class="x" data-rstar="${i}">☆</span>`}</button>`;
+let results=[];
+const drawR=()=>{$('rFav').innerHTML=favs.map((s,i)=>card(s,i,1)).join('')||'<p class="empty">Noch keine – such unten einen Sender und tipp auf ☆.</p>';$('rRes').innerHTML=results.map((s,i)=>card(s,i,0)).join('')};
+const pick=a=>a.filter(s=>/^https:/.test(s.url_resolved)).map(s=>({name:s.name.trim(),url:s.url_resolved,tags:(s.tags||'').split(',').slice(0,2).join(', ')}));
+const searchR=async q=>{$('rRes').innerHTML='<p class="empty">Suche …</p>';try{const u=q?`${API}/search?name=${encodeURIComponent(q)}&order=clickcount&reverse=true&limit=24&hidebroken=true`:`${API}/search?countrycode=DE&order=clickcount&reverse=true&limit=24&hidebroken=true`;results=pick(await (await fetch(u)).json());drawR();if(!results.length)$('rRes').innerHTML='<p class="empty">Nichts gefunden.</p>'}catch(e){$('rRes').innerHTML='<p class="empty">Keine Verbindung zur Senderliste.</p>'}};
+const playR=s=>{cur=s;mode='radio';spPauseIfPlaying();audio.src=s.url;audio.play().catch(()=>mini('📻 '+s.name+' – tippen zum Starten',false));mini('📻 '+s.name,true);drawR()};
+$('radio').addEventListener('click',e=>{const st=e.target.closest('[data-rstar]'),dl=e.target.closest('[data-rdel]'),b=e.target.closest('[data-r]');
+  if(st){const s=results[+st.dataset.rstar];if(!favs.some(f=>f.url===s.url)){favs.push(s);save('tc-rfav',favs)}drawR();return}
+  if(dl){favs.splice(+dl.dataset.rdel,1);save('tc-rfav',favs);drawR();return}
+  if(b){const k=b.dataset.r;playR(k[0]==='f'?favs[+k.slice(1)]:results[+k.slice(1)])}});
+$('rSearch').onsubmit=e=>{e.preventDefault();searchR($('rQ').value.trim())};
+
+/* ---------- Navi ---------- */
+let me=null,route=null,line=null,meMark=null,destMark=null,steps=[],stepI=0,navOn=false,lastSaid=-1,wake=null,dest=null;
+function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:false}).setView([51.2,10.4],6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,()=>{$('nWarn').innerHTML='<div class="warn">Standort ist aus. Erlaube den Standort für diese Seite, sonst geht die Navigation nicht.</div>'},{enableHighAccuracy:true,maximumAge:2000});}
+function onPos(p){me=[p.coords.latitude,p.coords.longitude];
+  if(!meMark){meMark=L.circleMarker(me,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);if(!route)map.setView(me,15)}else meMark.setLatLng(me);
+  if(navOn){map.setView(me,17);follow(p.coords.speed)}}
+const geo=async q=>(await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=de&countrycodes=de,at,ch,it,fr,nl,be,lu,dk,pl,cz&q=${encodeURIComponent(q)}`)).json());
+$('nSearch').onsubmit=async e=>{e.preventDefault();const q=$('nQ').value.trim();if(!q)return;$('nRes').innerHTML='<p class="empty">Suche …</p>';
+  try{const r=await geo(q);$('nRes').innerHTML=r.map((x,i)=>`<button class="btn" data-n="${i}">${esc(x.display_name)}</button>`).join('')||'<p class="empty">Nichts gefunden.</p>';
+    $('nRes').onclick=ev=>{const b=ev.target.closest('[data-n]');if(b){const x=r[+b.dataset.n];$('nRes').innerHTML='';goTo(+x.lat,+x.lon,x.display_name.split(',')[0])}}}
+  catch(err){$('nRes').innerHTML='<p class="empty">Keine Verbindung zur Adresssuche.</p>'}};
+async function goTo(lat,lon,name){dest={lat,lon,name};initMap();
+  if(!me){$('nWarn').innerHTML='<div class="warn">Warte auf deinen Standort …</div>';let t=0;while(!me&&t++<20)await new Promise(r=>setTimeout(r,500));if(!me){$('nWarn').innerHTML='<div class="warn">Kein Standort – bitte Standort erlauben.</div>';return}}
+  $('nWarn').innerHTML='';$('nStats').textContent='Route wird berechnet …';
+  const base=`https://router.project-osrm.org/route/v1/driving/${me[1]},${me[0]};${lon},${lat}?overview=full&geometries=geojson&steps=true`;
+  let d,noExcl=false;
+  try{d=await (await fetch(base+'&exclude=motorway')).json();if(d.code!=='Ok'){d=await (await fetch(base)).json();noExcl=true}}catch(e){$('nStats').textContent='Keine Verbindung zum Routenplaner.';return}
+  if(d.code!=='Ok'){$('nStats').textContent='Keine Route gefunden.';return}
+  route=d.routes[0];steps=route.legs[0].steps;stepI=0;lastSaid=-1;
+  /* Fahrzeit neu rechnen: höchstens 45 km/h */
+  const t45=steps.reduce((a,s)=>a+(s.duration>0?s.distance/Math.min(s.distance/s.duration,12.5):0),0);
+  const hasMw=steps.some(s=>/^A ?\d/.test(s.ref||''));
+  $('nStats').innerHTML=`<span>📍 ${esc(name)}</span><span>${km(route.distance)}</span><span>ca. ${mins(t45)}</span><span>Ankunft ${new Date(Date.now()+t45*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span>`;
+  $('nWarn').innerHTML=(noExcl||hasMw)?'<div class="warn">Achtung: Diese Route nutzt evtl. eine Autobahn. Nimm lieber Google Maps mit „Autobahnen vermeiden“.</div>':'';
+  if(line)line.remove();if(destMark)destMark.remove();
+  line=L.geoJSON(route.geometry,{style:{color:'#1a73e8',weight:7,opacity:.85}}).addTo(map);destMark=L.marker([lat,lon]).addTo(map);
+  map.fitBounds(line.getBounds(),{padding:[30,30]});
+  $('nGm').href=`https://maps.google.com/maps?saddr=${me[0]},${me[1]}&daddr=${lat},${lon}&dirflg=h`;$('nBtns').hidden=false;}
+const MOD={left:'links',right:'rechts','slight left':'leicht links','slight right':'leicht rechts','sharp left':'scharf links','sharp right':'scharf rechts',straight:'geradeaus',uturn:'wenden'};
+function say(s){const m=s.maneuver,mod=MOD[m.modifier]||'',on=s.name?` auf ${s.name}`:'';
+  if(m.type==='depart')return'Losfahren'+on;if(m.type==='arrive')return'Ziel erreicht';
+  if(m.type==='roundabout'||m.type==='rotary')return`Im Kreisverkehr die ${m.exit||1}. Ausfahrt nehmen`+on;
+  if(m.modifier==='straight')return'Geradeaus weiter'+on;if(m.modifier==='uturn')return'Bitte wenden';
+  return(mod?mod[0].toUpperCase()+mod.slice(1)+' abbiegen':'Weiter')+on}
+const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.speak(u)}catch(e){}};
+const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,dLat=(b[0]-a[0])*r,dLon=(b[1]-a[1])*r,x=Math.sin(dLat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+function follow(speed){if(!steps.length)return;
+  let nx=steps[Math.min(stepI+1,steps.length-1)],loc=[nx.maneuver.location[1],nx.maneuver.location[0]],d=dist(me,loc);
+  if(d<25&&stepI<steps.length-1){stepI++;nx=steps[Math.min(stepI+1,steps.length-1)];loc=[nx.maneuver.location[1],nx.maneuver.location[0]];d=dist(me,loc)}
+  const txt=say(nx);$('turn').hidden=false;$('tDist').textContent=km(d);$('tText').textContent=txt;
+  if(stepI!==lastSaid&&d<200){lastSaid=stepI;speak((d>60?'In '+Math.round(d/10)*10+' Metern '+txt.toLowerCase():txt))}
+  if(nx.maneuver.type==='arrive'&&d<30){speak('Du hast dein Ziel erreicht');stopNav()}}
+$('nStart').onclick=async()=>{if(!route)return;navOn=true;stepI=0;lastSaid=-1;speak(say(steps[0]));try{wake=await navigator.wakeLock.request('screen')}catch(e){}if(me){map.setView(me,17);follow()}};
+const stopNav=()=>{navOn=false;$('turn').hidden=true;try{wake&&wake.release()}catch(e){}};
+$('nStop').onclick=()=>{stopNav();if(line)line.remove();if(destMark)destMark.remove();route=null;$('nBtns').hidden=true;$('nStats').textContent='';$('nWarn').innerHTML=''};
+let places=load('tc-places',[]);
+const drawP=()=>{$('pList').innerHTML=places.map((p,i)=>`<button class="btn" data-p="${i}"><span>${esc(p.n)}<small>${esc(p.a)}</small></span><span class="x" data-pdel="${i}">×</span></button>`).join('')||'<p class="empty">Speichere Zuhause, Arbeit oder Schule.</p>'};
+$('pList').onclick=async e=>{const dl=e.target.closest('[data-pdel]'),b=e.target.closest('[data-p]');
+  if(dl){places.splice(+dl.dataset.pdel,1);save('tc-places',places);drawP();return}
+  if(b){const p=places[+b.dataset.p];if(p.lat){goTo(p.lat,p.lon,p.n);return}try{const r=await geo(p.a);if(r[0]){p.lat=+r[0].lat;p.lon=+r[0].lon;save('tc-places',places);goTo(p.lat,p.lon,p.n)}else $('nStats').textContent='Adresse nicht gefunden.'}catch(err){$('nStats').textContent='Keine Verbindung zur Adresssuche.'}}};
+$('pAdd').onsubmit=e=>{e.preventDefault();const n=$('pName').value.trim(),a=$('pAddr').value.trim();if(n&&a){places.push({n,a});save('tc-places',places);$('pName').value=$('pAddr').value='';drawP()}};
+
+/* ---------- Spotify (Steuerung per Web-API, PKCE) ---------- */
+const REDIR=location.origin+location.pathname;$('spUri').textContent=REDIR;
+let sp=load('tc-sp',{}),spState=null,spTimer=null;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+$('spForm').onsubmit=async e=>{e.preventDefault();const id=$('spId').value.trim();if(!id)return;
+  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));sp={id,ver};save('tc-sp',sp);
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:ch,scope:'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private'})};
+async function token(body){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});const j=await r.json();if(!j.access_token)throw j;
+  sp.at=j.access_token;sp.exp=Date.now()+(j.expires_in-60)*1000;if(j.refresh_token)sp.rt=j.refresh_token;save('tc-sp',sp)}
+async function spFetch(path,opt={}){if(!sp.at)throw 'login';if(Date.now()>sp.exp)await token({grant_type:'refresh_token',refresh_token:sp.rt,client_id:sp.id});
+  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+sp.at,'Content-Type':'application/json'}});
+  if(r.status===204)return null;const j=await r.json().catch(()=>null);if(!r.ok)throw j?.error||{status:r.status};return j}
+const spMsg=t=>$('spMsg').textContent=t||'';
+const spErr=e=>{const m=e?.reason||e?.message||'';spMsg(/NO_ACTIVE_DEVICE|404/.test(m+e?.status)?'Kein aktives Gerät: Öffne Spotify einmal kurz auf dem Handy und starte einen Song.':/PREMIUM/.test(m)?'Dafür brauchst du Spotify Premium.':'Spotify meldet: '+(m||'Fehler'))};
+async function spRefresh(){const ok=!!sp.at;$('spSetup').hidden=ok;$('spMain').hidden=!ok;$('spTile').textContent=ok?'Verbunden':'Verbinden';if(!ok)return;
+  try{spState=await spFetch('/me/player');const it=spState?.item;
+    $('spTitle').textContent=it?it.name:'Nichts läuft';$('spArtist').textContent=it?it.artists.map(a=>a.name).join(', '):'Starte Spotify einmal kurz auf dem Handy';
+    $('spImg').src=it?.album?.images?.[1]?.url||it?.album?.images?.[0]?.url||'';$('spPlay').textContent=spState?.is_playing?'⏸':'▶';
+    if(spState?.is_playing){mode='spotify';mini('🎵 '+it.name+' – '+it.artists[0].name,true)}else if(mode==='spotify')mini(it?'🎵 '+it.name:'',false)}
+  catch(e){if(e==='login'||e?.status===401){sp={id:sp.id};save('tc-sp',sp);spRefresh()}}}
+async function spToggle(){try{await spFetch('/me/player/'+(spState?.is_playing?'pause':'play'),{method:'PUT'});spMsg('');if(!spState?.is_playing)audio.pause();setTimeout(spRefresh,400)}catch(e){spErr(e)}}
+const spPauseIfPlaying=()=>{if(spState?.is_playing)spFetch('/me/player/pause',{method:'PUT'}).then(()=>setTimeout(spRefresh,400)).catch(()=>{})};
+$('spPlay').onclick=spToggle;
+$('spNext').onclick=()=>spFetch('/me/player/next',{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr);
+$('spPrev').onclick=()=>spFetch('/me/player/previous',{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr);
+$('spOut').onclick=()=>{sp={};save('tc-sp',sp);spRefresh()};
+let lists=[];
+async function spLists(){try{const j=await spFetch('/me/playlists?limit=30');lists=j.items.filter(Boolean);$('spLists').innerHTML=lists.map((p,i)=>`<button class="btn" data-pl="${i}">${esc(p.name)}</button>`).join('')||'<p class="empty">Keine Playlists.</p>'}catch(e){}}
+$('spLists').onclick=e=>{const b=e.target.closest('[data-pl]');if(!b)return;audio.pause();mode='spotify';
+  spFetch('/me/player/play',{method:'PUT',body:JSON.stringify({context_uri:lists[+b.dataset.pl].uri})}).then(()=>{spMsg('');setTimeout(spRefresh,600)}).catch(spErr)};
+(async()=>{const q=new URLSearchParams(location.search);
+  if(q.get('code')&&sp.ver){try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:sp.id,code_verifier:sp.ver});location.hash='spotify'}catch(e){spMsg('Anmeldung fehlgeschlagen – stimmt die Redirect-URI?')}history.replaceState(null,'',REDIR+location.hash)}
+  if(sp.at){spRefresh();spLists();spTimer=setInterval(()=>{if(!document.hidden)spRefresh()},5000)}else spRefresh()})();
+
+/* ---------- Telefon ---------- */
+let calls=load('tc-calls',[]);
+const tel=n=>'tel:'+String(n).replace(/[^\d+]/g,'');
+const drawC=()=>{$('cList').innerHTML=calls.map((c,i)=>`<a class="btn" href="${esc(tel(c.t))}"><span>${esc(c.n)}<small>${esc(c.t)}</small></span><span class="x" data-cdel="${i}">×</span></a>`).join('')||'<p class="empty">Noch keine Favoriten.</p>'};
+$('cList').addEventListener('click',e=>{const d=e.target.closest('[data-cdel]');if(d){e.preventDefault();calls.splice(+d.dataset.cdel,1);save('tc-calls',calls);drawC()}});
+$('cAdd').onsubmit=e=>{e.preventDefault();const n=$('cName').value.trim(),t=$('cNum').value.trim();if(n&&t){calls.push({n,t});save('tc-calls',calls);$('cName').value=$('cNum').value='';drawC()}};
+$('dial').oninput=e=>{$('dialBtn').href=tel(e.target.value)};
+
+drawR();drawP();drawC();searchR('');show();
+}
+</script>
+</body>
+</html>
