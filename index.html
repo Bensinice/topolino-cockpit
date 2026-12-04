@@ -6,279 +6,502 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
 <meta name="theme-color" content="#0d2a2c">
 <title>Topolino Cockpit</title>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#bfe6d8,#0d2a2c);--card:light-dark(#f7fbf9,#163b3e);--ink:light-dark(#0d2a2c,#e9f6f1);--soft:light-dark(#3f6563,#9cc5bb);--acc:#ffd23f;--line:light-dark(#9fd3c2,#24585b);--sp:#1ed760}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(96px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
-button,input,a.btn{font:inherit;color:inherit}
+/* Themes */
+:root{--bg:#bfe6d8;--card:#f7fbf9;--ink:#0d2a2c;--soft:#3f6563;--acc:#ffd23f;--ai:#0d2a2c;--line:#9fd3c2;--sp:#1ed760}
+@media (prefers-color-scheme:dark){:root:not([data-th]){--bg:#0d2a2c;--card:#163b3e;--ink:#e9f6f1;--soft:#9cc5bb;--line:#24585b}}
+[data-th=mint]{--bg:#bfe6d8;--card:#f7fbf9;--ink:#0d2a2c;--soft:#3f6563;--acc:#ffd23f;--ai:#0d2a2c;--line:#9fd3c2}
+[data-th=nacht]{--bg:#0d2a2c;--card:#163b3e;--ink:#e9f6f1;--soft:#9cc5bb;--acc:#ffd23f;--ai:#0d2a2c;--line:#24585b}
+[data-th=schwarz]{--bg:#000;--card:#141414;--ink:#f5f5f5;--soft:#9a9a9a;--acc:#ffd23f;--ai:#111;--line:#2a2a2a}
+[data-th=hell]{--bg:#eef0f3;--card:#fff;--ink:#14161a;--soft:#5b6070;--acc:#1a73e8;--ai:#fff;--line:#d9dde4}
+[data-th=corallo]{--bg:#ffd9cf;--card:#fff6f3;--ink:#3a1410;--soft:#8a4a40;--acc:#ff6b4a;--ai:#fff;--line:#f1b3a5}
+[data-th=ozean]{--bg:#0b2545;--card:#13315c;--ink:#eef4ff;--soft:#9fb6d8;--acc:#4cc9f0;--ai:#062033;--line:#1d4174}
+[data-th=sonne]{--bg:#ffe680;--card:#fffbe8;--ink:#2b2200;--soft:#6b5a16;--acc:#ff8a00;--ai:#2b1500;--line:#efd055}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(100px + env(safe-area-inset-bottom)) env(safe-area-inset-left);transition:background .3s}
+body.nb{padding-top:calc(84px + env(safe-area-inset-top))}
+button,input,select,a{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px max(4vw,16px) 6px}
-.clock{font-size:clamp(44px,13vw,72px);font-weight:800;line-height:1}
-.date{color:var(--soft);font-size:16px;text-align:right}
-.wrap{padding:10px max(4vw,16px) 28px;max-width:900px;margin:0 auto}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.tile{border:0;border-radius:28px;background:var(--card);min-height:clamp(140px,32vw,210px);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:20px;cursor:pointer;text-align:left;box-shadow:0 6px 0 var(--line)}
-.tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line)}
-.tile svg{width:52px;height:52px}.tile b{font-size:clamp(22px,6vw,30px)}.tile small{display:block;color:var(--soft);font-size:14px}
 [hidden]{display:none!important}
-.bar{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.back{border:0;background:var(--acc);color:#0d2a2c;border-radius:999px;min-height:56px;padding:0 24px;font-weight:800;cursor:pointer}
-h2{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.05}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:68px;padding:10px 14px;border-radius:20px;background:var(--card);text-decoration:none;font-weight:600;font-size:18px;border:0;cursor:pointer;box-shadow:0 4px 0 var(--line);position:relative;gap:8px}
-.btn small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
-.btn.on{outline:3px solid var(--acc)}
-.y{background:var(--acc);color:#0d2a2c;box-shadow:none}
-.g{background:var(--sp);color:#06210f;box-shadow:none}
-.x{position:absolute;top:2px;right:4px;border:0;background:none;color:var(--soft);font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
-input{width:100%;min-height:58px;border-radius:18px;border:2px solid var(--line);background:var(--card);padding:0 18px;font-size:18px}
-.row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.row>*{flex:1 1 140px}
-.lbl{margin:22px 0 8px;color:var(--soft);font-size:15px}
-.empty,.note{color:var(--soft);font-size:14px}
-.add{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:12px}
-@media(max-width:600px){.add{grid-template-columns:minmax(0,1fr)}}
-#map{height:46vh;min-height:280px;border-radius:24px;overflow:hidden;background:var(--card)}
-.turn{display:flex;gap:14px;align-items:center;background:#0d2a2c;color:#fff;border-radius:22px;padding:14px 18px;margin-bottom:12px}
-.turn b{font-size:clamp(22px,6vw,30px);line-height:1.1}.turn .d{font-size:clamp(28px,8vw,40px);font-weight:800;color:var(--acc);white-space:nowrap}
-.stats{display:flex;gap:18px;flex-wrap:wrap;font-weight:600;margin:10px 0}.stats span{white-space:nowrap}
-.warn{background:#ffe9a8;color:#3b2a00;border-radius:16px;padding:10px 14px;font-size:15px;margin:10px 0}
-.res{display:grid;gap:8px;margin-top:8px}.res button{justify-content:flex-start;text-align:left;min-height:56px;font-size:16px}
-.now{display:flex;gap:16px;align-items:center;background:var(--card);border-radius:24px;padding:14px}
-.now img{width:96px;height:96px;border-radius:14px;object-fit:cover;background:var(--line)}
-.now b{display:block;font-size:22px;line-height:1.15}.now span{color:var(--soft)}
-.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.ctl .btn{min-height:80px;font-size:30px}
-.mini{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:12px;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom));background:#0d2a2c;color:#fff;z-index:900}
-.mini .t{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600}
-.mini button{border:0;background:var(--acc);color:#0d2a2c;border-radius:999px;min-width:56px;min-height:56px;font-size:22px;cursor:pointer}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.wrap{padding:8px max(4vw,16px) 24px;max-width:960px;margin:0 auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px max(4vw,16px) 4px;max-width:960px;margin:0 auto}
+.clock{font-size:clamp(46px,14vw,76px);font-weight:800;line-height:.95}
+.meta{color:var(--soft);font-size:15px;text-align:right;line-height:1.3}.meta b{color:var(--ink);font-size:22px}
+.card{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 4px 0 var(--line)}
+.wid{display:grid;gap:12px;margin:10px 0 18px}
+.wid .card{display:flex;align-items:center;gap:14px;cursor:pointer;border:0;width:100%;text-align:left}
+.wid img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none;background:var(--line)}
+.wt{flex:1;overflow:hidden}.wt b{display:block;font-size:20px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wt span{color:var(--soft);font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.big{font-size:34px;font-weight:800;line-height:1;white-space:nowrap}
+.rb{border:0;border-radius:999px;min-width:52px;min-height:52px;background:var(--acc);color:var(--ai);font-size:20px;cursor:pointer;flex:none}
+.rb.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 10px}
+@media(min-width:640px){.apps{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.app{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;font-size:14px;font-weight:600;padding:0}
+.ico{width:min(72px,19vw);aspect-ratio:1;border-radius:22px;background:var(--card);display:grid;place-items:center;box-shadow:0 4px 0 var(--line)}
+.app:active .ico{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.ico svg{width:52%;height:52%}
 </style>
 </head>
 <body>
-<header class="top"><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></header>
+<div id="navBar" hidden></div>
+<header class="top" id="top"><div class="clock" id="clock">--:--</div><div class="meta"><b id="wx"></b><br><span id="date"></span></div></header>
 <main class="wrap">
 
-<section id="home" class="grid">
-  <button class="tile" data-go="radio"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="6" y="16" width="36" height="24" rx="6"/><path d="M14 16 34 6"/><circle cx="17" cy="28" r="5"/><path d="M28 24h8M28 30h8"/></svg><span><b>Radio</b><small>Läuft direkt hier</small></span></button>
-  <button class="tile" data-go="navi"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 4 40 42 24 34 8 42Z" fill="var(--acc)"/></svg><span><b>Navi</b><small>Ohne Autobahn</small></span></button>
-  <button class="tile" data-go="spotify"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="19"/><path d="M13 18c8-3 16-2 23 2M15 25c6-2 12-1 18 2M17 31c5-1 9-1 13 1"/></svg><span><b>Spotify</b><small id="spTile">Verbinden</small></span></button>
-  <button class="tile" data-go="telefon"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M10 6h8l4 10-5 4a24 24 0 0 0 11 11l4-5 10 4v8a4 4 0 0 1-4 4C20 42 6 28 6 10a4 4 0 0 1 4-4Z"/></svg><span><b>Telefon</b><small>Favoriten & Wählen</small></span></button>
+<section id="home">
+  <div class="wid" id="widgets"></div>
+  <div class="apps" id="apps"></div>
+</section>
+
+<style>
+.bar{display:flex;align-items:center;gap:14px;margin:6px 0 16px}
+.back{border:0;background:var(--acc);color:var(--ai);border-radius:999px;min-height:52px;padding:0 22px;font-weight:800;cursor:pointer;flex:none}
+h2{margin:0;font-size:clamp(28px,7vw,38px);line-height:1.05}
+h3{margin:22px 0 8px;font-size:15px;color:var(--soft);font-weight:600}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.col{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;padding:10px 14px;border-radius:18px;background:var(--card);text-decoration:none;font-weight:600;font-size:17px;border:0;cursor:pointer;box-shadow:0 4px 0 var(--line);position:relative;gap:10px}
+.btn small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.btn.l{justify-content:flex-start;text-align:left}
+.btn.on{outline:3px solid var(--acc)}
+.y{background:var(--acc)!important;color:var(--ai)!important;box-shadow:none!important}
+.g{background:var(--sp)!important;color:#06210f!important;box-shadow:none!important}
+.x{margin-left:auto;border:0;background:none;color:var(--soft);font-size:22px;min-width:40px;min-height:40px;cursor:pointer;flex:none}
+input,select{width:100%;min-height:56px;border-radius:16px;border:2px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}.row>*{flex:1 1 130px}
+.add{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;margin-top:10px}
+@media(max-width:600px){.add{grid-template-columns:minmax(0,1fr)}}
+.note{color:var(--soft);font-size:14px}
+.warn{background:#ffe9a8;color:#3b2a00;border-radius:14px;padding:10px 14px;font-size:15px;margin:10px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}.chips button{flex:none;border:2px solid var(--line);background:var(--card);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+details{margin-top:14px}summary{cursor:pointer;color:var(--soft);min-height:44px;display:flex;align-items:center}
+</style>
+
+<section id="navi" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Navi</h2></div>
+  <div class="card" id="turn" hidden style="background:#0d2a2c;color:#fff;display:flex;gap:14px;align-items:center;margin-bottom:12px"><div class="big" id="tDist" style="color:var(--acc)"></div><b id="tText" style="font-size:22px;line-height:1.15"></b></div>
+  <input id="nQ" placeholder="Wohin? Adresse, Ort oder Geschäft" autocomplete="off" enterkeyhint="search">
+  <div class="chips" id="chips"></div>
+  <div class="col" id="nRes"></div>
+  <div id="nInfo"></div>
+  <div id="map" style="height:44vh;min-height:260px;border-radius:22px;overflow:hidden;margin-top:10px;background:var(--card)"></div>
+  <div class="row" id="nBtns" hidden><button class="btn y" id="nStart">Navigation starten</button><button class="btn" id="nStop">Beenden</button><a class="btn" id="nGm" target="_blank" rel="noopener">Google Maps</a></div>
+  <h3>Gespeicherte Ziele</h3><div class="list" id="pList"></div>
+  <h3>Zuletzt</h3><div class="col" id="recent"></div>
+  <p class="note">Routen werden wie für ein 45-km/h-Fahrzeug berechnet: ohne Autobahn und möglichst ohne Kraftfahrstraßen. Schilder haben immer Vorrang. Karte © OpenStreetMap · Routen: Valhalla (FOSSGIS) · Suche: Photon.</p>
 </section>
 
 <section id="radio" hidden>
-  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Radio</h2></div>
-  <p class="lbl" style="margin-top:0">Meine Sender</p>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Radio</h2></div>
   <div class="list" id="rFav"></div>
-  <p class="lbl">Sender suchen</p>
-  <form id="rSearch" class="row"><input id="rQ" placeholder="z. B. 1LIVE, SWR3, bigFM" autocomplete="off"><button class="btn y" style="flex:0 0 auto">Suchen</button></form>
-  <div class="list" id="rRes"></div>
-  <p class="note">Tippen = abspielen, ☆ = zu „Meine Sender“. Senderliste: radio-browser.info</p>
-</section>
-
-<section id="navi" hidden>
-  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Navi</h2></div>
-  <div class="turn" id="turn" hidden><div class="d" id="tDist"></div><b id="tText"></b></div>
-  <form id="nSearch" class="row"><input id="nQ" placeholder="Wohin? Adresse oder Ort" autocomplete="off"><button class="btn y" style="flex:0 0 auto">Suchen</button></form>
-  <div class="res" id="nRes"></div>
-  <div class="stats" id="nStats"></div>
-  <div id="nWarn"></div>
-  <div id="map"></div>
-  <div class="row" id="nBtns" hidden>
-    <button class="btn y" id="nStart">Navigation starten</button>
-    <button class="btn" id="nStop">Beenden</button>
-    <a class="btn" id="nGm" target="_blank" rel="noopener">In Google Maps</a>
-  </div>
-  <p class="lbl">Meine Ziele</p>
-  <div class="list" id="pList"></div>
-  <form class="add" id="pAdd"><input id="pName" placeholder="Name, z. B. Zuhause" autocomplete="off"><input id="pAddr" placeholder="Adresse" autocomplete="off"><button class="btn y">Speichern</button></form>
-  <p class="note">Routen meiden immer Autobahnen und sind auf max. 45 km/h gerechnet. Achte trotzdem auf Schilder: Kraftfahrstraßen (blaues Auto-Schild) sind für den Topolino auch verboten. Karte © OpenStreetMap, Routen: OSRM.</p>
+  <details><summary>Anderen Sender suchen</summary>
+    <form id="rSearch" class="row"><input id="rQ" placeholder="Sendername" autocomplete="off"><button class="btn y" style="flex:0 0 auto">Suchen</button></form>
+    <div class="list" id="rRes"></div>
+  </details>
 </section>
 
 <section id="spotify" hidden>
-  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Spotify</h2></div>
-  <div id="spSetup" hidden>
-    <p>Einmalig einrichten: Füge hier die <b>Client ID</b> deiner Spotify-App ein (Anleitung bekommst du von Claude).</p>
-    <p class="note">Redirect-URI für das Spotify-Dashboard: <code id="spUri"></code></p>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Spotify</h2></div>
+  <div id="spSetup" hidden class="card">
+    <p style="margin-top:0">Einmal einrichten: Füge die <b>Client ID</b> deiner Spotify-App ein.</p>
+    <p class="note">Redirect-URI im Spotify-Dashboard: <code id="spUri" style="overflow-wrap:anywhere"></code></p>
     <form id="spForm" class="row"><input id="spId" placeholder="Client ID" autocomplete="off"><button class="btn g" style="flex:0 0 auto">Verbinden</button></form>
   </div>
   <div id="spMain" hidden>
-    <div class="now"><img id="spImg" alt=""><div><b id="spTitle">Nichts läuft</b><span id="spArtist">Starte Spotify einmal kurz auf dem Handy</span></div></div>
-    <div class="ctl"><button class="btn" id="spPrev" aria-label="Zurück">⏮</button><button class="btn g" id="spPlay" aria-label="Play/Pause">▶</button><button class="btn" id="spNext" aria-label="Weiter">⏭</button></div>
+    <div class="card" style="display:flex;gap:16px;align-items:center"><img id="spImg" alt="" style="width:110px;height:110px;border-radius:14px;object-fit:cover;background:var(--line);flex:none"><div class="wt"><b id="spTitle" style="font-size:22px;white-space:normal">Nichts läuft</b><span id="spArtist">Starte Spotify einmal kurz auf dem Handy</span></div></div>
+    <div class="row" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))"><button class="btn" id="spPrev" aria-label="Zurück" style="font-size:28px;min-height:76px">⏮</button><button class="btn g" id="spPlay" aria-label="Play/Pause" style="font-size:28px;min-height:76px">▶</button><button class="btn" id="spNext" aria-label="Weiter" style="font-size:28px;min-height:76px">⏭</button></div>
     <div id="spMsg" class="note"></div>
-    <p class="lbl">Meine Playlists</p>
-    <div class="list" id="spLists"></div>
-    <div class="row"><a class="btn" href="https://open.spotify.com/" target="_blank" rel="noopener">Spotify-App öffnen</a><button class="btn" id="spOut">Abmelden</button></div>
-    <p class="note">Steuern geht nur mit Spotify Premium.</p>
+    <h3>Meine Playlists</h3><div class="list" id="spLists"></div>
+    <p class="note">Steuern geht nur mit Spotify Premium. Abmelden kannst du unter Einstellungen.</p>
   </div>
 </section>
 
 <section id="telefon" hidden>
-  <div class="bar"><button class="back" data-go="">‹ Zurück</button><h2>Telefon</h2></div>
-  <div class="list" id="cList"></div>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Telefon</h2></div>
+  <button class="btn y" id="cPick" style="width:100%" hidden>Aus iPhone-/Handy-Kontakten wählen</button>
+  <p class="note" id="cPickNote" hidden>Safari lässt Web-Apps leider nicht direkt in deine iPhone-Kontakte. Leg deine wichtigsten Leute einmal hier als Favoriten an. Ein Tipp öffnet dann die echte iPhone-Telefon-App bzw. FaceTime.</p>
+  <h3>Favoriten</h3><div class="col" id="cList"></div>
   <form class="add" id="cAdd"><input id="cName" placeholder="Name" autocomplete="off"><input id="cNum" placeholder="Nummer" inputmode="tel" autocomplete="off"><button class="btn y">Speichern</button></form>
-  <p class="lbl">Nummer wählen</p>
+  <h3>Nummer wählen</h3>
   <div class="row"><input id="dial" inputmode="tel" placeholder="Nummer eingeben"><a class="btn y" id="dialBtn" href="tel:">Anrufen</a></div>
+  <p class="note">Tipp: „Hey Siri, ruf … an“ geht immer – auch ohne hinzuschauen.</p>
+</section>
+
+<section id="tempo" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Tempo</h2></div>
+  <div class="card" style="display:flex;align-items:center;justify-content:space-around;gap:16px;padding:26px 16px">
+    <div style="text-align:center"><div style="font-size:clamp(72px,24vw,120px);font-weight:800;line-height:.9" id="tSpd">–</div><div class="note">km/h</div></div>
+    <div id="tLim" style="width:clamp(96px,28vw,130px);aspect-ratio:1;border-radius:50%;border:clamp(10px,3vw,14px) solid #d22;background:#fff;color:#111;display:grid;place-items:center;font-size:clamp(34px,10vw,48px);font-weight:800">?</div>
+  </div>
+  <p id="tLimTxt" class="note"></p>
+  <div id="tCam"></div>
+  <h3>Blitzer</h3>
+  <div class="card" id="camBox"></div>
+  <p class="note">Tempolimits und Blitzer stammen aus OpenStreetMap und können fehlen oder veraltet sein. Es gilt immer, was auf dem Schild steht.</p>
+</section>
+
+<section id="laden" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Akku & Laden</h2></div>
+  <div class="card">
+    <label for="soc" class="note">Akkustand laut Display</label>
+    <div style="display:flex;align-items:center;gap:14px"><input type="range" id="soc" min="0" max="100" step="5" style="min-height:44px;border:0;padding:0;background:none"><b class="big" id="socV">80 %</b></div>
+    <p style="font-size:22px;margin:8px 0 0">Reicht für ca. <b id="rng">–</b></p>
+    <p class="note" id="rngNote" style="margin:4px 0 0"></p>
+  </div>
+  <p class="note">Voll laden: ca. 4 Stunden an einer normalen Haushaltssteckdose. An öffentlichen Säulen (Typ 2) brauchst du das passende Ladekabel.</p>
+  <h3>Ladestationen in der Nähe</h3><div class="col" id="lList"><p class="note">Suche …</p></div>
+</section>
+
+<section id="parken" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Parkplatz</h2></div>
+  <div class="card" id="pkBox"></div>
+  <div class="row"><button class="btn y" id="pkSet">Hier geparkt – merken</button><button class="btn" id="pkDel">Löschen</button></div>
+  <input id="pkNote" placeholder="Notiz, z. B. Parkhaus Ebene 2" autocomplete="off">
+</section>
+
+<section id="wetter" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Wetter</h2></div>
+  <div class="card" id="wxBox"><p class="note">Lädt …</p></div>
+  <h3>Regen in den nächsten Stunden</h3><div class="card" id="wxRain"></div>
+  <p class="note">Wetter: Open-Meteo</p>
+</section>
+
+<section id="fahrt" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Fahrt</h2></div>
+  <div class="list" id="trip"></div>
+  <div class="row"><button class="btn" id="tripReset">Zurücksetzen</button></div>
+  <p class="note">Gemessen per GPS, solange das Cockpit offen ist.</p>
+</section>
+
+<section id="regeln" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Topolino-Regeln</h2></div>
+  <style>.rule{display:grid;gap:10px}.rule .card b{display:block;font-size:19px;margin-bottom:2px}.no{border-left:8px solid #d22}.ok{border-left:8px solid #2a9d5c}</style>
+  <div class="rule">
+    <div class="card no"><b>Keine Autobahn</b>Fahrzeuge mit 45 km/h Höchstgeschwindigkeit dürfen nicht auf die Autobahn (§ 18 StVO).</div>
+    <div class="card no"><b>Keine Kraftfahrstraße</b>Auch verboten: Straßen mit dem blauen Schild mit weißem Auto (Zeichen 331.1). Das sind oft gut ausgebaute Bundesstraßen.</div>
+    <div class="card no"><b>Verbot für Kraftwagen / mehrspurige Kfz</b>Schilder wie Zeichen 251 oder 260 gelten auch für dich, denn der Topolino hat vier Räder.</div>
+    <div class="card no"><b>Handy nicht in die Hand</b>Während der Fahrt nur in der Halterung und nur kurz bedienen. Blitzer-Warner darf der Fahrer während der Fahrt nicht benutzen (§ 23 StVO).</div>
+    <div class="card ok"><b>Erlaubt</b>Alle anderen Straßen: Stadt, Landstraße und Bundesstraßen ohne Kraftfahrstraßen-Schild.</div>
+    <div class="card ok"><b>Führerschein</b>Klasse AM (Rollerführerschein), bundesweit ab 15 Jahren. Klasse B schließt AM mit ein.</div>
+    <div class="card ok"><b>Technik</b>Fahrzeugklasse L6e, max. 45 km/h, 2 Sitze, etwa 75 km Reichweite (im Winter weniger), Laden an der Haushaltssteckdose in ca. 4 Std.</div>
+  </div>
+  <p class="note">Kurzfassung ohne Gewähr. Im Ausland können andere Regeln gelten.</p>
+</section>
+
+<section id="settings" hidden>
+  <div class="bar"><button class="back" data-go="">‹</button><h2>Einstellungen</h2></div>
+  <h3 style="margin-top:0">Aussehen</h3><div class="list" id="themes"></div>
+  <h3>Navigation</h3>
+  <div class="col">
+    <label class="btn l"><input type="checkbox" id="optVoice" style="width:26px;min-height:26px;flex:none"> Sprachansagen</label>
+    <label class="btn l"><input type="checkbox" id="optCam" style="width:26px;min-height:26px;flex:none"><span>Blitzer-Hinweise anzeigen<small>Nur für Beifahrer: Fahrer dürfen Blitzer-Warner während der Fahrt nicht nutzen.</small></span></label>
+  </div>
+  <h3>Spotify</h3><div class="col"><div class="note" id="spState"></div><button class="btn" id="spOut">Spotify abmelden</button></div>
+  <h3>Daten</h3><button class="btn" id="wipe" style="width:100%">Alles zurücksetzen</button>
+  <div id="wipeAsk" hidden class="warn">Wirklich alle Ziele, Sender, Favoriten und Einstellungen löschen? <button class="btn y" id="wipeYes" style="margin-top:8px;width:100%">Ja, löschen</button></div>
 </section>
 </main>
 
-<div class="mini" id="mini" hidden><div class="t" id="miniT"></div><button id="miniB" aria-label="Play/Pause">⏸</button></div>
+<style>
+#navBar{position:fixed;top:0;left:0;right:0;z-index:1000;background:#0d2a2c;color:#fff;padding:calc(10px + env(safe-area-inset-top)) max(4vw,16px) 10px;display:flex;align-items:center;gap:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+#navBar .big{color:#ffd23f;font-size:30px}#navBar .wt span{color:#9cc5bb}
+.mini{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));background:var(--card);box-shadow:0 -4px 16px rgba(0,0,0,.15);z-index:900}
+.mini img{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none}
+.leaflet-container{font:inherit}
+</style>
+<div class="mini" id="mini" hidden></div>
 <audio id="audio" preload="none"></audio>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
+/* ================= Basis ================= */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const km=m=>m>=1000?(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km':Math.round(m/10)*10+' m';
-const mins=s=>{const m=Math.round(s/60);return m<60?m+' Min':Math.floor(m/60)+' Std '+(m%60)+' Min'};
+const km=m=>m>=1000?(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km':Math.max(0,Math.round(m/10)*10)+' m';
+const mins=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' Min':Math.floor(m/60)+' Std '+(m%60)+' Min'};
+const hhmm=d=>d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const dist=(a,b)=>{const r=Math.PI/180,dLat=(b[0]-a[0])*r,dLon=(b[1]-a[1])*r,x=Math.sin(dLat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2;return 12742e3*Math.asin(Math.sqrt(x))};
+const getJ=async(u,o)=>{const r=await fetch(u,o);if(!r.ok)throw new Error(r.status);return r.json()};
+let set=load('tc-set',{th:'',voice:true,cam:false});
+const applyTheme=()=>{if(set.th)document.documentElement.dataset.th=set.th;else delete document.documentElement.dataset.th};applyTheme();
+const speak=t=>{if(!set.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.speak(u)}catch(e){}};
 
-/* Uhr + Ansichten */
-const tick=()=>{const n=new Date();$('clock').textContent=n.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});$('date').textContent=n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})};
-tick();setInterval(tick,10000);
-const views=['radio','navi','spotify','telefon'];
-let map=null;
-const show=()=>{const h=location.hash.slice(1),v=views.includes(h)?h:'';$('home').hidden=!!v;views.forEach(x=>$(x).hidden=x!==v);if(v==='navi')initMap();if(v==='spotify')spRefresh();scrollTo(0,0)};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)location.hash=b.dataset.go||'start'});
+const I={ /* Icons */
+navi:'<path d="M24 5 40 42 24 34 8 42Z" fill="var(--acc)"/>',
+radio:'<rect x="6" y="16" width="36" height="24" rx="6"/><path d="M14 16 34 6"/><circle cx="17" cy="28" r="5"/><path d="M28 24h8M28 30h8"/>',
+spotify:'<circle cx="24" cy="24" r="19"/><path d="M13 18c8-3 16-2 23 2M15 25c6-2 12-1 18 2M17 31c5-1 9-1 13 1"/>',
+telefon:'<path d="M10 6h8l4 10-5 4a24 24 0 0 0 11 11l4-5 10 4v8a4 4 0 0 1-4 4C20 42 6 28 6 10a4 4 0 0 1 4-4Z"/>',
+tempo:'<path d="M7 34a17 17 0 1 1 34 0"/><path d="M24 34l9-11"/><circle cx="24" cy="34" r="3"/>',
+laden:'<rect x="8" y="14" width="28" height="20" rx="4"/><path d="M36 20h4v8h-4M20 17l-4 8h8l-4 8"/>',
+parken:'<rect x="8" y="6" width="32" height="36" rx="8"/><path d="M19 34V14h7a6 6 0 0 1 0 12h-7"/>',
+wetter:'<circle cx="18" cy="18" r="7"/><path d="M18 4v3M6 18H3M8 8l2 2M28 8l-2 2"/><path d="M16 40h20a7 7 0 0 0 0-14 10 10 0 0 0-19 3 6 6 0 0 0-1 11Z"/>',
+fahrt:'<path d="M8 40c6-14 26-6 32-30"/><circle cx="8" cy="40" r="3"/><circle cx="40" cy="10" r="3"/>',
+regeln:'<path d="M24 4 42 14v12c0 9-8 16-18 18C14 42 6 35 6 26V14Z"/><path d="M16 24l6 6 10-12"/>',
+settings:'<circle cx="24" cy="24" r="6"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M10 38l4-4M34 14l4-4"/>'};
+const APPS=[['navi','Navi'],['radio','Radio'],['spotify','Spotify'],['telefon','Telefon'],['tempo','Tempo'],['laden','Akku'],['parken','Parkplatz'],['wetter','Wetter'],['fahrt','Fahrt'],['regeln','Regeln'],['settings','Optionen']];
+const svg=k=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+$('apps').innerHTML=APPS.map(([k,n])=>`<button class="app" data-go="${k}"><span class="ico">${svg(k)}</span>${n}</button>`).join('');
+
+/* Uhr */
+const tick=()=>{const n=new Date();$('clock').textContent=hhmm(n);$('date').textContent=n.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})};tick();setInterval(tick,10000);
+
+/* Ansichten */
+const VIEWS=APPS.map(a=>a[0]);let view='';
+const show=()=>{const h=location.hash.slice(1);view=VIEWS.includes(h)?h:'';$('home').hidden=!!view;$('top').hidden=!!view&&view!=='tempo'?true:false;VIEWS.forEach(x=>$(x).hidden=x!==view);
+  if(view==='navi')initMap();if(view==='spotify')spRefresh();if(view==='laden')loadCharge();if(view==='wetter')loadWx(true);if(view==='parken')drawPark();if(view==='tempo')drawTempo();
+  scrollTo(0,0);ui()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){e.preventDefault();location.hash=b.dataset.go||'start'}});
 addEventListener('hashchange',show);
 
-/* ---------- Mini-Player ---------- */
-const audio=$('audio');let mode='';
-const mini=(t,playing)=>{$('mini').hidden=!t;$('miniT').textContent=t||'';$('miniB').textContent=playing?'⏸':'▶'};
-$('miniB').onclick=()=>{if(mode==='radio'){audio.paused?audio.play():audio.pause()}else if(mode==='spotify')spToggle()};
-audio.onplay=()=>mini('📻 '+(cur?.name||''),true);audio.onpause=()=>mini('📻 '+(cur?.name||''),false);
+/* ================= Standort (global) ================= */
+const S={me:null,spd:null,acc:null,last:null,lastT:0};
+let trip=load('tc-trip',{d:0,t:0,max:0,start:Date.now()});
+function startGeo(){if(!navigator.geolocation)return;navigator.geolocation.watchPosition(onPos,()=>{S.err=true;ui()},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
+function onPos(p){const c=p.coords,now=p.timestamp||Date.now(),pt=[c.latitude,c.longitude];S.err=false;
+  let v=c.speed;if((v==null||isNaN(v))&&S.last){const dt=(now-S.lastT)/1000;v=dt>0?dist(S.last,pt)/dt:0}
+  S.spd=Math.max(0,v||0);S.acc=c.accuracy;
+  if(S.last&&c.accuracy<40){const d=dist(S.last,pt),dt=(now-S.lastT)/1000;if(S.spd>1.4&&d<200){trip.d+=d;trip.t+=dt;trip.max=Math.max(trip.max,S.spd*3.6);save('tc-trip',trip)}}
+  S.me=pt;S.last=pt;S.lastT=now;
+  if(map){if(!meMark){meMark=L.circleMarker(pt,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);if(!R)map.setView(pt,15)}else meMark.setLatLng(pt);if(navOn&&view==='navi')map.setView(pt,17)}
+  if(navOn)follow();checkLimit();checkCams();if(!wxDone)loadWx();ui()}
 
-/* ---------- Radio ---------- */
-const API='https://de1.api.radio-browser.info/json/stations';
-let favs=load('tc-rfav',[]),cur=null;
-const card=(s,i,fav)=>`<button class="btn${cur&&cur.url===s.url?' on':''}" data-r="${fav?'f':'r'}${i}"><span>${esc(s.name)}<small>${esc(s.tags||'')}</small></span>${fav?`<span class="x" data-rdel="${i}">×</span>`:`<span class="x" data-rstar="${i}">☆</span>`}</button>`;
-let results=[];
-const drawR=()=>{$('rFav').innerHTML=favs.map((s,i)=>card(s,i,1)).join('')||'<p class="empty">Noch keine – such unten einen Sender und tipp auf ☆.</p>';$('rRes').innerHTML=results.map((s,i)=>card(s,i,0)).join('')};
+/* ================= Tempo & Blitzer ================= */
+let lim={v:null,txt:'',at:null,t:0},cams=[],camAt=null,camSaid={},curCam=null;
+function parseMax(m){if(!m)return null;m=String(m);if(/^\d+$/.test(m))return +m;if(/mph/.test(m))return Math.round(parseInt(m)*1.609);
+  if(/urban/.test(m))return 50;if(/rural/.test(m))return 100;if(/zone:?30/.test(m))return 30;if(/zone:?20/.test(m))return 20;if(/walk|living_street/.test(m))return 7;if(/none/.test(m))return 0;return parseInt(m)||null}
+async function checkLimit(){if(!S.me||Date.now()-lim.t<15000||(lim.at&&dist(lim.at,S.me)<120))return;lim.t=Date.now();lim.at=S.me;
+  try{const q=`[out:json][timeout:10];way(around:20,${S.me[0]},${S.me[1]})[highway];out tags 5;`;const j=await getJ('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+    const w=j.elements.find(e=>e.tags.maxspeed)||j.elements[0];
+    if(!w){lim.v=null;lim.txt='';}else{const t=w.tags;lim.v=parseMax(t.maxspeed)??(t.highway==='living_street'?7:null);lim.txt=(t.name||t.ref||'')+(t.motorroad==='yes'?' – Kraftfahrstraße!':'');lim.bad=t.motorroad==='yes'||/motorway/.test(t.highway)}
+    if(lim.bad&&!lim.badSaid){lim.badSaid=true;speak('Achtung, hier darfst du mit dem Topolino nicht fahren')}if(!lim.bad)lim.badSaid=false;ui()}catch(e){}}
+async function checkCams(){if(!set.cam||!S.me)return;
+  if(!camAt||dist(camAt,S.me)>3000){camAt=S.me;try{const q=`[out:json][timeout:15];node(around:6000,${S.me[0]},${S.me[1]})[highway=speed_camera];out;`;const j=await getJ('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));cams=j.elements.map(e=>({id:e.id,p:[e.lat,e.lon],v:parseMax(e.tags.maxspeed)}))}catch(e){camAt=null}}
+  curCam=null;for(const c of cams){const d=dist(S.me,c.p);if(d<500&&(!curCam||d<curCam.d))curCam={...c,d}}
+  if(curCam&&!camSaid[curCam.id]){camSaid[curCam.id]=1;speak('Blitzer in '+Math.round(curCam.d/50)*50+' Metern')}}
+const effLim=()=>lim.v?Math.min(lim.v,45):45;
+function drawTempo(){if(view!=='tempo')return;$('tSpd').textContent=S.spd==null?'–':Math.round(S.spd*3.6);
+  $('tLim').textContent=lim.v===0?'–':(lim.v??'?');
+  $('tLimTxt').innerHTML=(lim.bad?'<div class="warn">Achtung: Diese Straße ist für den Topolino verboten.</div>':'')+(lim.v?`${esc(lim.txt)} · erlaubt ${lim.v} km/h, dein Topolino fährt max. 45.`:'Tempolimit hier unbekannt.');
+  $('tSpd').style.color=S.spd*3.6>effLim()+3?'#d22':'';
+  $('camBox').innerHTML=set.cam?(curCam?`<b style="font-size:22px">Blitzer in ${km(curCam.d)}</b>${curCam.v?` · ${curCam.v} km/h`:''}`:`Kein bekannter Blitzer in der Nähe (${cams.length} im Umkreis von 6 km).`):'Blitzer-Hinweise sind aus. Einschalten unter Optionen (nur für Beifahrer).'}
+
+/* ================= Widgets & Leisten ================= */
+function ui(){
+  const w=[];
+  if(navOn&&R)w.push(`<button class="card" data-go="navi"><div class="big" style="color:var(--acc);-webkit-text-stroke:1px var(--ink)">${esc(nav.d)}</div><div class="wt"><b>${esc(nav.text)}</b><span>${esc(R.name)} · Ankunft ${esc(nav.eta)} · ${esc(nav.rest)}</span></div></button>`);
+  const m=music();
+  if(m)w.push(`<div class="card" data-go="${m.go}">${m.img?`<img src="${esc(m.img)}" alt="">`:`<span class="ico" style="width:64px;flex:none">${svg(m.go)}</span>`}<div class="wt"><b>${esc(m.t)}</b><span>${esc(m.s)}</span></div>${m.sp?'<button class="rb ghost" data-m="prev" aria-label="Zurück">⏮</button>':''}<button class="rb" data-m="play" aria-label="Play/Pause">${m.playing?'⏸':'▶'}</button>${m.sp?'<button class="rb ghost" data-m="next" aria-label="Weiter">⏭</button>':''}</div>`);
+  if(S.spd!=null&&(S.spd>1.5||navOn))w.push(`<button class="card" data-go="tempo"><div class="big">${Math.round(S.spd*3.6)}<small style="font-size:14px;font-weight:400"> km/h</small></div><div class="wt"><b>${lim.v?'Limit '+lim.v+' km/h':'Tempo'}</b><span>${lim.bad?'Achtung: verbotene Straße!':set.cam&&curCam?'Blitzer in '+km(curCam.d):'Topolino max. 45 km/h'}</span></div></button>`);
+  if(S.err&&!w.length)w.push('<div class="card note">Standort ist aus – für Navi, Tempo und Wetter bitte erlauben.</div>');
+  $('widgets').innerHTML=w.join('');
+  /* Navi-Leiste oben */
+  const nb=navOn&&R&&view!=='navi'&&view!=='';$('navBar').hidden=!nb;document.body.classList.toggle('nb',nb);
+  if(nb)$('navBar').innerHTML=`<div class="big">${esc(nav.d)}</div><div class="wt"><b style="color:#fff">${esc(nav.text)}</b><span>Ankunft ${esc(nav.eta)}</span></div>`;
+  /* Musik-Leiste unten */
+  const mb=m&&view!=='';$('mini').hidden=!mb;
+  if(mb)$('mini').innerHTML=`${m.img?`<img src="${esc(m.img)}" alt="">`:''}<div class="wt" data-go="${m.go}" style="cursor:pointer"><b style="font-size:17px">${esc(m.t)}</b><span>${esc(m.s)}</span></div>${m.sp?'<button class="rb ghost" data-m="prev">⏮</button>':''}<button class="rb" data-m="play">${m.playing?'⏸':'▶'}</button>${m.sp?'<button class="rb ghost" data-m="next">⏭</button>':''}`;
+  drawTempo();if(view==='fahrt')drawTrip();if(view==='parken')drawPark()}
+$('navBar').onclick=()=>location.hash='navi';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;e.stopPropagation();const a=b.dataset.m,m=music();if(!m)return;
+  if(m.sp){if(a==='play')spToggle();else spFetch('/me/player/'+(a==='next'?'next':'previous'),{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr)}
+  else if(a==='play'){audio.paused?audio.play().catch(()=>{}):audio.pause()}},true);
+function music(){if(mode==='radio'&&cur)return{go:'radio',t:cur.name,s:audio.paused?'Radio · pausiert':'Radio · live',playing:!audio.paused};
+  const it=spState?.item;if(sp.at&&it&&(mode==='spotify'||spState.is_playing))return{go:'spotify',sp:1,t:it.name,s:it.artists.map(a=>a.name).join(', '),img:it.album?.images?.[2]?.url||it.album?.images?.[0]?.url,playing:spState.is_playing};return null}
+
+/* ================= Radio ================= */
+const audio=$('audio');let mode='',cur=null;
+const PRESET=[{name:'1LIVE',q:'1LIVE',tags:'WDR'},{name:'Sunshine Live',q:'sunshine live',tags:'Electronic'},{name:'90s90s',q:'90s90s',tags:'90er Hits'},{name:'House Music Radio',url:'https://radio.garden/api/ara/content/listen/Kk1xtdz5/channel.mp3',tags:'Radio Garden'},{name:'Flash FM',q:'flash fm',pref:'gta',tags:'GTA'},{name:'Non Stop Pop FM',q:'non stop pop',pref:'gta',tags:'GTA'}];
+let favs=load('tc-rfav2',PRESET),results=[];
+const API='https://de1.api.radio-browser.info/json/stations/search';
+const rCard=(s,i,k)=>`<button class="btn${cur&&cur.name===s.name&&!audio.paused?' on':''}" data-r="${k}${i}"><span>${esc(s.name)}<small>${esc(s.tags||'')}</small></span>${k==='f'?`<span class="x" data-rdel="${i}" aria-label="entfernen">×</span>`:`<span class="x" data-rstar="${i}" aria-label="merken">☆</span>`}</button>`;
+const drawR=()=>{$('rFav').innerHTML=favs.map((s,i)=>rCard(s,i,'f')).join('')||'<p class="note">Keine Sender.</p>';$('rRes').innerHTML=results.map((s,i)=>rCard(s,i,'r')).join('')};
 const pick=a=>a.filter(s=>/^https:/.test(s.url_resolved)).map(s=>({name:s.name.trim(),url:s.url_resolved,tags:(s.tags||'').split(',').slice(0,2).join(', ')}));
-const searchR=async q=>{$('rRes').innerHTML='<p class="empty">Suche …</p>';try{const u=q?`${API}/search?name=${encodeURIComponent(q)}&order=clickcount&reverse=true&limit=24&hidebroken=true`:`${API}/search?countrycode=DE&order=clickcount&reverse=true&limit=24&hidebroken=true`;results=pick(await (await fetch(u)).json());drawR();if(!results.length)$('rRes').innerHTML='<p class="empty">Nichts gefunden.</p>'}catch(e){$('rRes').innerHTML='<p class="empty">Keine Verbindung zur Senderliste.</p>'}};
-const playR=s=>{cur=s;mode='radio';spPauseIfPlaying();audio.src=s.url;audio.play().catch(()=>mini('📻 '+s.name+' – tippen zum Starten',false));mini('📻 '+s.name,true);drawR()};
+async function resolve(s){if(s.url)return s.url;const raw=(await getJ(`${API}?name=${encodeURIComponent(s.q)}&order=clickcount&reverse=true&limit=30&hidebroken=true`)).filter(x=>/^https:/.test(x.url_resolved));
+  const a=raw.map(x=>({name:x.name.trim(),url:x.url_resolved,all:(x.name+' '+x.tags).toLowerCase()}));
+  const want=s.q.toLowerCase().replace(/\s/g,''),ok=a.filter(x=>x.all.replace(/\s/g,'').includes(want));
+  const hit=(s.pref&&ok.find(x=>x.all.includes(s.pref)))||ok[0]||a[0];if(!hit)throw 0;s.url=hit.url;save('tc-rfav2',favs);return s.url}
+async function playR(s){cur=s;mode='radio';spPauseIfPlaying();ui();
+  try{audio.src=await resolve(s);await audio.play()}catch(e){cur={...s,name:s.name+' – nicht erreichbar'};s.url&&!s.q?0:(s.url=undefined)}drawR();ui()}
+audio.onplay=audio.onpause=()=>{drawR();ui()};audio.onerror=()=>{if(cur){cur={...cur,name:cur.name.replace(/ – .*/,'')+' – Stream-Fehler'};ui()}};
 $('radio').addEventListener('click',e=>{const st=e.target.closest('[data-rstar]'),dl=e.target.closest('[data-rdel]'),b=e.target.closest('[data-r]');
-  if(st){const s=results[+st.dataset.rstar];if(!favs.some(f=>f.url===s.url)){favs.push(s);save('tc-rfav',favs)}drawR();return}
-  if(dl){favs.splice(+dl.dataset.rdel,1);save('tc-rfav',favs);drawR();return}
-  if(b){const k=b.dataset.r;playR(k[0]==='f'?favs[+k.slice(1)]:results[+k.slice(1)])}});
-$('rSearch').onsubmit=e=>{e.preventDefault();searchR($('rQ').value.trim())};
+  if(st){const s=results[+st.dataset.rstar];if(!favs.some(f=>f.url===s.url)){favs.push(s);save('tc-rfav2',favs)}drawR();return}
+  if(dl){favs.splice(+dl.dataset.rdel,1);save('tc-rfav2',favs);drawR();return}
+  if(b){const k=b.dataset.r,s=k[0]==='f'?favs[+k.slice(1)]:results[+k.slice(1)];if(cur&&cur.name===s.name&&!audio.paused){audio.pause()}else playR(s)}});
+$('rSearch').onsubmit=async e=>{e.preventDefault();const q=$('rQ').value.trim();if(!q)return;$('rRes').innerHTML='<p class="note">Suche …</p>';
+  try{results=pick(await getJ(`${API}?name=${encodeURIComponent(q)}&order=clickcount&reverse=true&limit=24&hidebroken=true`));drawR();if(!results.length)$('rRes').innerHTML='<p class="note">Nichts gefunden.</p>'}catch(err){$('rRes').innerHTML='<p class="note">Keine Verbindung.</p>'}};
 
-/* ---------- Navi ---------- */
-let me=null,route=null,line=null,meMark=null,destMark=null,steps=[],stepI=0,navOn=false,lastSaid=-1,wake=null,dest=null;
-function initMap(){if(map||!window.L)return;map=L.map('map',{zoomControl:false}).setView([51.2,10.4],6);
+/* ================= Navi ================= */
+let map=null,meMark=null,line=null,destMark=null,R=null,navOn=false,wake=null,nav={d:'',text:'',eta:'',rest:''};
+let places=load('tc-places',[]),recent=load('tc-recent',[]);
+function initMap(){if(map){setTimeout(()=>map.invalidateSize(),50);return}if(!window.L)return;
+  map=L.map('map',{zoomControl:false}).setView(S.me||[51.2,10.4],S.me?15:6);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-  if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,()=>{$('nWarn').innerHTML='<div class="warn">Standort ist aus. Erlaube den Standort für diese Seite, sonst geht die Navigation nicht.</div>'},{enableHighAccuracy:true,maximumAge:2000});}
-function onPos(p){me=[p.coords.latitude,p.coords.longitude];
-  if(!meMark){meMark=L.circleMarker(me,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);if(!route)map.setView(me,15)}else meMark.setLatLng(me);
-  if(navOn){map.setView(me,17);follow(p.coords.speed)}}
-const geo=async q=>(await (await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=de&countrycodes=de,at,ch,it,fr,nl,be,lu,dk,pl,cz&q=${encodeURIComponent(q)}`)).json());
-$('nSearch').onsubmit=async e=>{e.preventDefault();const q=$('nQ').value.trim();if(!q)return;$('nRes').innerHTML='<p class="empty">Suche …</p>';
-  try{const r=await geo(q);$('nRes').innerHTML=r.map((x,i)=>`<button class="btn" data-n="${i}">${esc(x.display_name)}</button>`).join('')||'<p class="empty">Nichts gefunden.</p>';
-    $('nRes').onclick=ev=>{const b=ev.target.closest('[data-n]');if(b){const x=r[+b.dataset.n];$('nRes').innerHTML='';goTo(+x.lat,+x.lon,x.display_name.split(',')[0])}}}
-  catch(err){$('nRes').innerHTML='<p class="empty">Keine Verbindung zur Adresssuche.</p>'}};
-async function goTo(lat,lon,name){dest={lat,lon,name};initMap();
-  if(!me){$('nWarn').innerHTML='<div class="warn">Warte auf deinen Standort …</div>';let t=0;while(!me&&t++<20)await new Promise(r=>setTimeout(r,500));if(!me){$('nWarn').innerHTML='<div class="warn">Kein Standort – bitte Standort erlauben.</div>';return}}
-  $('nWarn').innerHTML='';$('nStats').textContent='Route wird berechnet …';
-  const base=`https://router.project-osrm.org/route/v1/driving/${me[1]},${me[0]};${lon},${lat}?overview=full&geometries=geojson&steps=true`;
-  let d,noExcl=false;
-  try{d=await (await fetch(base+'&exclude=motorway')).json();if(d.code!=='Ok'){d=await (await fetch(base)).json();noExcl=true}}catch(e){$('nStats').textContent='Keine Verbindung zum Routenplaner.';return}
-  if(d.code!=='Ok'){$('nStats').textContent='Keine Route gefunden.';return}
-  route=d.routes[0];steps=route.legs[0].steps;stepI=0;lastSaid=-1;
-  /* Fahrzeit neu rechnen: höchstens 45 km/h */
-  const t45=steps.reduce((a,s)=>a+(s.duration>0?s.distance/Math.min(s.distance/s.duration,12.5):0),0);
-  const hasMw=steps.some(s=>/^A ?\d/.test(s.ref||''));
-  $('nStats').innerHTML=`<span>📍 ${esc(name)}</span><span>${km(route.distance)}</span><span>ca. ${mins(t45)}</span><span>Ankunft ${new Date(Date.now()+t45*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}</span>`;
-  $('nWarn').innerHTML=(noExcl||hasMw)?'<div class="warn">Achtung: Diese Route nutzt evtl. eine Autobahn. Nimm lieber Google Maps mit „Autobahnen vermeiden“.</div>':'';
-  if(line)line.remove();if(destMark)destMark.remove();
-  line=L.geoJSON(route.geometry,{style:{color:'#1a73e8',weight:7,opacity:.85}}).addTo(map);destMark=L.marker([lat,lon]).addTo(map);
-  map.fitBounds(line.getBounds(),{padding:[30,30]});
-  $('nGm').href=`https://maps.google.com/maps?saddr=${me[0]},${me[1]}&daddr=${lat},${lon}&dirflg=h`;$('nBtns').hidden=false;}
+  if(S.me)meMark=L.circleMarker(S.me,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map)}
+/* Suche mit Vorschlägen */
+let sTimer=null,sRes=[];
+const label=p=>{const a=p.properties,str=[a.street,a.housenumber].filter(Boolean).join(' '),town=[a.postcode,a.city||a.town||a.village].filter(Boolean).join(' ');return{t:a.name||str||town||'Ort',s:[a.name?str:'',town].filter(Boolean).join(', ')}};
+$('nQ').addEventListener('input',()=>{clearTimeout(sTimer);const q=$('nQ').value.trim();if(q.length<3){$('nRes').innerHTML='';return}sTimer=setTimeout(()=>photon(q),300)});
+$('nQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(sTimer);photon($('nQ').value.trim())}});
+async function photon(q){if(!q)return;try{const bias=S.me?`&lat=${S.me[0]}&lon=${S.me[1]}`:'';const j=await getJ(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lang=de&limit=7${bias}`);
+  sRes=j.features.map(f=>({...label(f),lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]}));drawRes()}catch(e){$('nRes').innerHTML='<p class="note">Suche gerade nicht erreichbar.</p>'}}
+const resBtn=(r,i,k)=>`<button class="btn l" data-${k}="${i}"><span>${esc(r.t)}<small>${esc(r.s||'')}${S.me&&r.lat?' · '+km(dist(S.me,[r.lat,r.lon])):''}</small></span><span class="x" data-save${k}="${i}" aria-label="Ziel speichern">☆</span></button>`;
+const drawRes=()=>{$('nRes').innerHTML=sRes.map((r,i)=>resBtn(r,i,'s')).join('')||'<p class="note">Nichts gefunden.</p>'};
+$('nRes').addEventListener('click',e=>{const sv=e.target.closest('[data-saves]'),b=e.target.closest('[data-s]');
+  if(sv){const r=sRes[+sv.dataset.saves];if(!places.some(p=>p.lat===r.lat&&p.lon===r.lon)){places.push({n:r.t,a:r.s,lat:r.lat,lon:r.lon});save('tc-places',places);drawP()}sv.textContent='★';return}
+  if(b){const r=sRes[+b.dataset.s];$('nRes').innerHTML='';$('nQ').value='';goTo(r)}});
+/* In der Nähe */
+const CH=[['Ladestation','[amenity=charging_station]'],['Parkplatz','[amenity=parking]'],['Supermarkt','[shop=supermarket]'],['Bäcker','[shop=bakery]'],['Café','[amenity=cafe]'],['Apotheke','[amenity=pharmacy]'],['Toilette','[amenity=toilets]']];
+$('chips').innerHTML=CH.map((c,i)=>`<button data-ch="${i}">${c[0]}</button>`).join('');
+async function near(f,r=4000,n=15){if(!S.me)throw 'pos';const q=`[out:json][timeout:15];nwr(around:${r},${S.me[0]},${S.me[1]})${f};out center ${n*2};`;const j=await getJ('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q));
+  return j.elements.map(e=>({lat:e.lat??e.center?.lat,lon:e.lon??e.center?.lon,tags:e.tags||{}})).filter(x=>x.lat).map(x=>({...x,d:dist(S.me,[x.lat,x.lon])})).sort((a,b)=>a.d-b.d).slice(0,n)}
+$('chips').onclick=async e=>{const b=e.target.closest('[data-ch]');if(!b)return;const c=CH[+b.dataset.ch];$('nRes').innerHTML='<p class="note">Suche in der Nähe …</p>';
+  try{const a=await near(c[1]);sRes=a.map(x=>({t:x.tags.name||x.tags.brand||x.tags.operator||c[0],s:[x.tags['addr:street'],x.tags['addr:housenumber']].filter(Boolean).join(' '),lat:x.lat,lon:x.lon}));drawRes()}
+  catch(err){$('nRes').innerHTML=`<p class="note">${err==='pos'?'Warte auf Standort …':'Gerade nicht erreichbar.'}</p>`}};
+/* Gespeicherte & letzte Ziele */
+const drawP=()=>{$('pList').innerHTML=places.map((p,i)=>`<button class="btn l" data-p="${i}"><span>${esc(p.n)}<small>${esc(p.a)}</small></span><span class="x" data-pdel="${i}" aria-label="löschen">×</span></button>`).join('')||'<p class="note">Tipp bei einem Suchergebnis auf ☆, um es zu speichern.</p>';
+  $('recent').innerHTML=recent.map((p,i)=>`<button class="btn l" data-rc="${i}"><span>${esc(p.t)}<small>${esc(p.s||'')}</small></span></button>`).join('')||'<p class="note">Noch keine Fahrten.</p>'};
+$('pList').onclick=e=>{const d=e.target.closest('[data-pdel]'),b=e.target.closest('[data-p]');if(d){places.splice(+d.dataset.pdel,1);save('tc-places',places);drawP();return}if(b){const p=places[+b.dataset.p];goTo({t:p.n,s:p.a,lat:p.lat,lon:p.lon})}};
+$('recent').onclick=e=>{const b=e.target.closest('[data-rc]');if(b)goTo(recent[+b.dataset.rc])};
+/* Routing */
+function dec(s,p=1e6){let i=0,la=0,lo=0;const o=[];while(i<s.length){for(let k=0;k<2;k++){let b,sh=0,r=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=r&1?~(r>>1):r>>1;if(k)lo+=d;else la+=d}o.push([la/p,lo/p])}return o}
 const MOD={left:'links',right:'rechts','slight left':'leicht links','slight right':'leicht rechts','sharp left':'scharf links','sharp right':'scharf rechts',straight:'geradeaus',uturn:'wenden'};
-function say(s){const m=s.maneuver,mod=MOD[m.modifier]||'',on=s.name?` auf ${s.name}`:'';
-  if(m.type==='depart')return'Losfahren'+on;if(m.type==='arrive')return'Ziel erreicht';
-  if(m.type==='roundabout'||m.type==='rotary')return`Im Kreisverkehr die ${m.exit||1}. Ausfahrt nehmen`+on;
-  if(m.modifier==='straight')return'Geradeaus weiter'+on;if(m.modifier==='uturn')return'Bitte wenden';
-  return(mod?mod[0].toUpperCase()+mod.slice(1)+' abbiegen':'Weiter')+on}
-const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';speechSynthesis.speak(u)}catch(e){}};
-const dist=(a,b)=>{const R=6371e3,r=Math.PI/180,dLat=(b[0]-a[0])*r,dLon=(b[1]-a[1])*r,x=Math.sin(dLat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-function follow(speed){if(!steps.length)return;
-  let nx=steps[Math.min(stepI+1,steps.length-1)],loc=[nx.maneuver.location[1],nx.maneuver.location[0]],d=dist(me,loc);
-  if(d<25&&stepI<steps.length-1){stepI++;nx=steps[Math.min(stepI+1,steps.length-1)];loc=[nx.maneuver.location[1],nx.maneuver.location[0]];d=dist(me,loc)}
-  const txt=say(nx);$('turn').hidden=false;$('tDist').textContent=km(d);$('tText').textContent=txt;
-  if(stepI!==lastSaid&&d<200){lastSaid=stepI;speak((d>60?'In '+Math.round(d/10)*10+' Metern '+txt.toLowerCase():txt))}
-  if(nx.maneuver.type==='arrive'&&d<30){speak('Du hast dein Ziel erreicht');stopNav()}}
-$('nStart').onclick=async()=>{if(!route)return;navOn=true;stepI=0;lastSaid=-1;speak(say(steps[0]));try{wake=await navigator.wakeLock.request('screen')}catch(e){}if(me){map.setView(me,17);follow()}};
-const stopNav=()=>{navOn=false;$('turn').hidden=true;try{wake&&wake.release()}catch(e){}};
-$('nStop').onclick=()=>{stopNav();if(line)line.remove();if(destMark)destMark.remove();route=null;$('nBtns').hidden=true;$('nStats').textContent='';$('nWarn').innerHTML=''};
-let places=load('tc-places',[]);
-const drawP=()=>{$('pList').innerHTML=places.map((p,i)=>`<button class="btn" data-p="${i}"><span>${esc(p.n)}<small>${esc(p.a)}</small></span><span class="x" data-pdel="${i}">×</span></button>`).join('')||'<p class="empty">Speichere Zuhause, Arbeit oder Schule.</p>'};
-$('pList').onclick=async e=>{const dl=e.target.closest('[data-pdel]'),b=e.target.closest('[data-p]');
-  if(dl){places.splice(+dl.dataset.pdel,1);save('tc-places',places);drawP();return}
-  if(b){const p=places[+b.dataset.p];if(p.lat){goTo(p.lat,p.lon,p.n);return}try{const r=await geo(p.a);if(r[0]){p.lat=+r[0].lat;p.lon=+r[0].lon;save('tc-places',places);goTo(p.lat,p.lon,p.n)}else $('nStats').textContent='Adresse nicht gefunden.'}catch(err){$('nStats').textContent='Keine Verbindung zur Adresssuche.'}}};
-$('pAdd').onsubmit=e=>{e.preventDefault();const n=$('pName').value.trim(),a=$('pAddr').value.trim();if(n&&a){places.push({n,a});save('tc-places',places);$('pName').value=$('pAddr').value='';drawP()}};
+function osrmTxt(s){const m=s.maneuver,mod=MOD[m.modifier]||'',on=s.name?` auf ${s.name}`:'';if(m.type==='depart')return'Losfahren'+on;if(m.type==='arrive')return'Ziel erreicht';
+  if(/roundabout|rotary/.test(m.type))return`Im Kreisverkehr die ${m.exit||1}. Ausfahrt nehmen`+on;if(m.modifier==='straight')return'Geradeaus weiter'+on;if(m.modifier==='uturn')return'Bitte wenden';return(mod?mod[0].toUpperCase()+mod.slice(1)+' abbiegen':'Weiter')+on}
+async function route(d){const req={locations:[{lat:S.me[0],lon:S.me[1]},{lat:d.lat,lon:d.lon}],costing:'motor_scooter',costing_options:{motor_scooter:{top_speed:45,use_primary:.5,use_hills:.5}},directions_options:{language:'de-DE',units:'kilometers'}};
+  try{const j=await getJ('https://valhalla1.openstreetmap.de/route?json='+encodeURIComponent(JSON.stringify(req)));const leg=j.trip.legs[0];
+    return{shape:dec(leg.shape),man:leg.maneuvers.map(m=>({txt:m.instruction,say:m.verbal_pre_transition_instruction||m.instruction,i:m.begin_shape_index,arrive:m.type>=4&&m.type<=6})),len:j.trip.summary.length*1000,time:j.trip.summary.time,warn:j.trip.summary.has_highway}}
+  catch(e){const j=await getJ(`https://router.project-osrm.org/route/v1/driving/${S.me[1]},${S.me[0]};${d.lon},${d.lat}?overview=full&geometries=geojson&steps=true&exclude=motorway`);if(j.code!=='Ok')throw 0;
+    const r=j.routes[0],shape=r.geometry.coordinates.map(c=>[c[1],c[0]]),st=r.legs[0].steps;
+    const man=st.map(s=>{const l=[s.maneuver.location[1],s.maneuver.location[0]];let bi=0,bd=1e9;shape.forEach((p,k)=>{const dd=dist(p,l);if(dd<bd){bd=dd;bi=k}});const t=osrmTxt(s);return{txt:t,say:t,i:bi,arrive:s.maneuver.type==='arrive'}});
+    const t45=st.reduce((a,s)=>a+(s.duration>0?s.distance/Math.min(s.distance/s.duration,12.5):0),0);
+    return{shape,man,len:r.distance,time:t45,warn:true,fallback:true}}}
+async function goTo(d){initMap();$('nInfo').innerHTML='<p class="note">Route wird berechnet …</p>';
+  if(!S.me){let t=0;while(!S.me&&t++<20)await new Promise(r=>setTimeout(r,500));if(!S.me){$('nInfo').innerHTML='<div class="warn">Kein Standort – bitte Standort erlauben.</div>';return}}
+  recent=[{t:d.t,s:d.s,lat:d.lat,lon:d.lon},...recent.filter(r=>!(r.lat===d.lat&&r.lon===d.lon))].slice(0,6);save('tc-recent',recent);drawP();
+  let r;try{r=await route(d)}catch(e){$('nInfo').innerHTML='<div class="warn">Keine Route gefunden oder keine Verbindung.</div>';return}
+  R={...r,name:d.t,dest:d,vi:0,said:{},off:0};const arr=new Date(Date.now()+R.time*1000);
+  $('nInfo').innerHTML=`<div class="card" style="margin-top:10px"><b style="font-size:20px">${esc(d.t)}</b><div class="note">${km(R.len)} · ca. ${mins(R.time)} · Ankunft ${hhmm(arr)}</div>${R.len>60000?'<div class="warn">Länger als ca. 60 km – reicht dein Akku? Schau unter „Akku“.</div>':''}${R.warn?`<div class="warn">${R.fallback?'Ersatz-Routenplaner aktiv: ':''}Die Route könnte eine Autobahn oder Kraftfahrstraße enthalten. Achte auf die Schilder!</div>`:''}</div>`;
+  if(line)line.remove();if(destMark)destMark.remove();line=L.polyline(R.shape,{color:'#1a73e8',weight:7,opacity:.85}).addTo(map);destMark=L.marker([d.lat,d.lon]).addTo(map);map.fitBounds(line.getBounds(),{padding:[30,30]});
+  $('nGm').href=`https://maps.google.com/maps?saddr=${S.me[0]},${S.me[1]}&daddr=${d.lat},${d.lon}&dirflg=h`;$('nBtns').hidden=false;if(navOn)follow()}
+function pathD(a,b){let s=0;for(let k=a;k<b&&k<R.shape.length-1;k++)s+=dist(R.shape[k],R.shape[k+1]);return s}
+function follow(){if(!R||!S.me)return;let best=1e9,bi=R.vi;const to=Math.min(R.shape.length,R.vi+400);for(let k=Math.max(0,R.vi-10);k<to;k++){const d=dist(S.me,R.shape[k]);if(d<best){best=d;bi=k}}R.vi=bi;
+  if(best>70){if(++R.off>=4&&!R.busy){R.busy=true;speak('Route wird neu berechnet');route(R.dest).then(r=>{Object.assign(R,r,{vi:0,said:{},off:0});line&&line.setLatLngs(R.shape)}).catch(()=>{}).finally(()=>R.busy=false)}}else R.off=0;
+  let mi=0;R.man.forEach((m,k)=>{if(m.i<=bi)mi=k});const ni=Math.min(mi+1,R.man.length-1),nx=R.man[ni];
+  const d=pathD(bi,nx.i)+(best<70?0:best),rest=pathD(bi,R.shape.length-1),rt=R.time*(rest/Math.max(R.len,1));
+  nav={d:km(d),text:nx.txt,eta:hhmm(new Date(Date.now()+rt*1000)),rest:km(rest)};
+  $('turn').hidden=false;$('tDist').textContent=nav.d;$('tText').textContent=nav.text;
+  if(d<350&&d>120&&!R.said[ni+'a']){R.said[ni+'a']=1;speak('In '+Math.round(d/50)*50+' Metern: '+nx.say)}
+  if(d<=60&&!R.said[ni+'b']){R.said[ni+'b']=1;speak(nx.say)}
+  if(nx.arrive&&d<30){speak('Du hast dein Ziel erreicht');stopNav()}}
+$('nStart').onclick=async()=>{if(!R)return;navOn=true;R.said={};speak(R.man[0]?.say||'Los geht\'s');getWake();if(S.me){map.setView(S.me,17);follow()}ui()};
+const getWake=async()=>{try{wake=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navOn)getWake()});
+function stopNav(){navOn=false;$('turn').hidden=true;try{wake&&wake.release()}catch(e){}ui()}
+$('nStop').onclick=()=>{stopNav();if(line)line.remove();if(destMark)destMark.remove();R=null;$('nBtns').hidden=true;$('nInfo').innerHTML='';ui()};
 
-/* ---------- Spotify (Steuerung per Web-API, PKCE) ---------- */
+/* ================= Spotify ================= */
 const REDIR=location.origin+location.pathname;$('spUri').textContent=REDIR;
-let sp=load('tc-sp',{}),spState=null,spTimer=null;
+let sp=load('tc-sp',{}),spState=null,lists=[],openPl=null,tracks=[];
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-$('spForm').onsubmit=async e=>{e.preventDefault();const id=$('spId').value.trim();if(!id)return;
-  const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));sp={id,ver};save('tc-sp',sp);
+$('spForm').onsubmit=async e=>{e.preventDefault();const id=$('spId').value.trim();if(!id)return;const ver=b64u(crypto.getRandomValues(new Uint8Array(48)));sp={id,ver};save('tc-sp',sp);
   const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
-  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:ch,scope:'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private'})};
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:REDIR,code_challenge_method:'S256',code_challenge:ch,scope:'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative'})};
 async function token(body){const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body)});const j=await r.json();if(!j.access_token)throw j;
   sp.at=j.access_token;sp.exp=Date.now()+(j.expires_in-60)*1000;if(j.refresh_token)sp.rt=j.refresh_token;save('tc-sp',sp)}
 async function spFetch(path,opt={}){if(!sp.at)throw 'login';if(Date.now()>sp.exp)await token({grant_type:'refresh_token',refresh_token:sp.rt,client_id:sp.id});
-  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+sp.at,'Content-Type':'application/json'}});
-  if(r.status===204)return null;const j=await r.json().catch(()=>null);if(!r.ok)throw j?.error||{status:r.status};return j}
+  const r=await fetch('https://api.spotify.com/v1'+path,{...opt,headers:{Authorization:'Bearer '+sp.at,'Content-Type':'application/json'}});if(r.status===204)return null;const j=await r.json().catch(()=>null);if(!r.ok)throw j?.error||{status:r.status};return j}
 const spMsg=t=>$('spMsg').textContent=t||'';
-const spErr=e=>{const m=e?.reason||e?.message||'';spMsg(/NO_ACTIVE_DEVICE|404/.test(m+e?.status)?'Kein aktives Gerät: Öffne Spotify einmal kurz auf dem Handy und starte einen Song.':/PREMIUM/.test(m)?'Dafür brauchst du Spotify Premium.':'Spotify meldet: '+(m||'Fehler'))};
-async function spRefresh(){const ok=!!sp.at;$('spSetup').hidden=ok;$('spMain').hidden=!ok;$('spTile').textContent=ok?'Verbunden':'Verbinden';if(!ok)return;
-  try{spState=await spFetch('/me/player');const it=spState?.item;
-    $('spTitle').textContent=it?it.name:'Nichts läuft';$('spArtist').textContent=it?it.artists.map(a=>a.name).join(', '):'Starte Spotify einmal kurz auf dem Handy';
-    $('spImg').src=it?.album?.images?.[1]?.url||it?.album?.images?.[0]?.url||'';$('spPlay').textContent=spState?.is_playing?'⏸':'▶';
-    if(spState?.is_playing){mode='spotify';mini('🎵 '+it.name+' – '+it.artists[0].name,true)}else if(mode==='spotify')mini(it?'🎵 '+it.name:'',false)}
+const spErr=e=>{const m=(e?.reason||e?.message||'')+(e?.status||'');spMsg(/NO_ACTIVE_DEVICE|404/.test(m)?'Kein aktives Gerät: Öffne Spotify kurz auf dem Handy und starte einen Song.':/PREMIUM|403/.test(m)?'Dafür brauchst du Spotify Premium.':'Spotify meldet einen Fehler.')};
+async function spRefresh(){const ok=!!sp.at;$('spSetup').hidden=ok;$('spMain').hidden=!ok;$('spState').textContent=ok?'Verbunden.':'Nicht verbunden.';if(!ok)return;
+  try{spState=await spFetch('/me/player');const it=spState?.item;$('spTitle').textContent=it?it.name:'Nichts läuft';$('spArtist').textContent=it?it.artists.map(a=>a.name).join(', '):'Starte Spotify einmal kurz auf dem Handy';
+    $('spImg').src=it?.album?.images?.[1]?.url||it?.album?.images?.[0]?.url||'';$('spPlay').textContent=spState?.is_playing?'⏸':'▶';if(spState?.is_playing&&mode!=='radio')mode='spotify';ui()}
   catch(e){if(e==='login'||e?.status===401){sp={id:sp.id};save('tc-sp',sp);spRefresh()}}}
-async function spToggle(){try{await spFetch('/me/player/'+(spState?.is_playing?'pause':'play'),{method:'PUT'});spMsg('');if(!spState?.is_playing)audio.pause();setTimeout(spRefresh,400)}catch(e){spErr(e)}}
+async function spToggle(){try{await spFetch('/me/player/'+(spState?.is_playing?'pause':'play'),{method:'PUT'});if(!spState?.is_playing){audio.pause();mode='spotify'}spMsg('');setTimeout(spRefresh,400)}catch(e){spErr(e)}}
 const spPauseIfPlaying=()=>{if(spState?.is_playing)spFetch('/me/player/pause',{method:'PUT'}).then(()=>setTimeout(spRefresh,400)).catch(()=>{})};
 $('spPlay').onclick=spToggle;
 $('spNext').onclick=()=>spFetch('/me/player/next',{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr);
 $('spPrev').onclick=()=>spFetch('/me/player/previous',{method:'POST'}).then(()=>setTimeout(spRefresh,500)).catch(spErr);
-$('spOut').onclick=()=>{sp={};save('tc-sp',sp);spRefresh()};
-let lists=[],openPl=null,tracks=[];
+$('spOut').onclick=()=>{sp={};save('tc-sp',sp);spState=null;if(mode==='spotify')mode='';spRefresh();ui()};
 const img=(a,s)=>{const u=a?.[a.length>1?1:0]?.url||a?.[0]?.url;return u?`<img src="${esc(u)}" alt="" style="width:${s}px;height:${s}px;border-radius:10px;object-fit:cover;flex:none">`:''};
-const spPlay=body=>{audio.pause();mode='spotify';return spFetch('/me/player/play',{method:'PUT',body:JSON.stringify(body)}).then(()=>{spMsg('');setTimeout(spRefresh,600)}).catch(spErr)};
-async function spLists(){try{const j=await spFetch('/me/playlists?limit=50');lists=j.items.filter(Boolean);drawLists()}catch(e){$('spLists').innerHTML='<p class="empty">Playlists konnten nicht geladen werden.</p>'}}
-function drawLists(){openPl=null;$('spLists').style.gridTemplateColumns='';
-  $('spLists').innerHTML=lists.map((p,i)=>`<button class="btn" data-pl="${i}" style="flex-direction:column;padding:12px">${img(p.images,120)}<span>${esc(p.name)}<small>${esc(p.tracks?.total??p.items?.total??'')} Songs</small></span></button>`).join('')||'<p class="empty">Keine Playlists.</p>'}
-async function openList(i){openPl=lists[i];const box=$('spLists');box.style.gridTemplateColumns='minmax(0,1fr)';
-  box.innerHTML='<p class="empty">Lade Songs …</p>';
+const spPlayCtx=body=>{audio.pause();mode='spotify';return spFetch('/me/player/play',{method:'PUT',body:JSON.stringify(body)}).then(()=>{spMsg('');setTimeout(spRefresh,600)}).catch(spErr)};
+async function spLists(){try{const j=await spFetch('/me/playlists?limit=50');lists=j.items.filter(Boolean);drawLists()}catch(e){$('spLists').innerHTML='<p class="note">Playlists konnten nicht geladen werden.</p>'}}
+function drawLists(){openPl=null;$('spLists').style.gridTemplateColumns='';$('spLists').innerHTML=lists.map((p,i)=>`<button class="btn" data-pl="${i}" style="flex-direction:column;padding:12px">${img(p.images,120)}<span>${esc(p.name)}<small>${esc(p.tracks?.total??p.items?.total??'')} Songs</small></span></button>`).join('')||'<p class="note">Keine Playlists.</p>'}
+async function openList(i){openPl=lists[i];const box=$('spLists');box.style.gridTemplateColumns='minmax(0,1fr)';box.innerHTML='<p class="note">Lade Songs …</p>';
   try{tracks=[];let url=`/playlists/${openPl.id}/tracks?limit=100&fields=next,items(track(name,uri,artists(name),album(images)))`;
     while(url&&tracks.length<300){const j=await spFetch(url);tracks.push(...j.items.map(x=>x.track).filter(t=>t&&t.uri));url=j.next?j.next.replace('https://api.spotify.com/v1',''):null}}
-  catch(e){box.innerHTML='<button class="btn" data-back>‹ Alle Playlists</button><p class="empty">Songs konnten nicht geladen werden (bei Spotify-eigenen Mixen sperrt Spotify das).</p>';return}
-  box.innerHTML=`<div class="row" style="margin:0"><button class="btn" data-back>‹ Alle Playlists</button><button class="btn g" data-all>▶ ${esc(openPl.name)} abspielen</button></div>`+
-    tracks.map((t,i)=>`<button class="btn" data-tr="${i}" style="justify-content:flex-start;text-align:left;min-height:64px">${img(t.album?.images,48)}<span>${esc(t.name)}<small>${esc(t.artists.map(a=>a.name).join(', '))}</small></span></button>`).join('')}
-$('spLists').onclick=e=>{const pl=e.target.closest('[data-pl]'),tr=e.target.closest('[data-tr]');
-  if(e.target.closest('[data-back]'))return drawLists();
-  if(e.target.closest('[data-all]'))return spPlay({context_uri:openPl.uri});
-  if(tr)return spPlay({context_uri:openPl.uri,offset:{uri:tracks[+tr.dataset.tr].uri}});
-  if(pl)openList(+pl.dataset.pl)};
+  catch(e){box.innerHTML='<button class="btn" data-back>‹ Alle Playlists</button><p class="note">Songs konnten nicht geladen werden (bei Spotify-eigenen Mixen sperrt Spotify das).</p>';return}
+  box.innerHTML=`<div class="row" style="margin:0"><button class="btn" data-back>‹ Alle Playlists</button><button class="btn g" data-all>▶ ${esc(openPl.name)}</button></div>`+tracks.map((t,i)=>`<button class="btn l" data-tr="${i}" style="min-height:64px">${img(t.album?.images,48)}<span>${esc(t.name)}<small>${esc(t.artists.map(a=>a.name).join(', '))}</small></span></button>`).join('')}
+$('spLists').onclick=e=>{const pl=e.target.closest('[data-pl]'),tr=e.target.closest('[data-tr]');if(e.target.closest('[data-back]'))return drawLists();if(e.target.closest('[data-all]'))return spPlayCtx({context_uri:openPl.uri});
+  if(tr)return spPlayCtx({context_uri:openPl.uri,offset:{uri:tracks[+tr.dataset.tr].uri}});if(pl)openList(+pl.dataset.pl)};
 (async()=>{const q=new URLSearchParams(location.search);
   if(q.get('code')&&sp.ver){try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,client_id:sp.id,code_verifier:sp.ver});location.hash='spotify'}catch(e){spMsg('Anmeldung fehlgeschlagen – stimmt die Redirect-URI?')}history.replaceState(null,'',REDIR+location.hash)}
-  if(sp.at){spRefresh();spLists();spTimer=setInterval(()=>{if(!document.hidden)spRefresh()},5000)}else spRefresh()})();
+  spRefresh();if(sp.at){spLists();setInterval(()=>{if(!document.hidden&&sp.at)spRefresh()},5000)}})();
 
-/* ---------- Telefon ---------- */
+/* ================= Telefon ================= */
 let calls=load('tc-calls',[]);
-const tel=n=>'tel:'+String(n).replace(/[^\d+]/g,'');
-const drawC=()=>{$('cList').innerHTML=calls.map((c,i)=>`<a class="btn" href="${esc(tel(c.t))}"><span>${esc(c.n)}<small>${esc(c.t)}</small></span><span class="x" data-cdel="${i}">×</span></a>`).join('')||'<p class="empty">Noch keine Favoriten.</p>'};
-$('cList').addEventListener('click',e=>{const d=e.target.closest('[data-cdel]');if(d){e.preventDefault();calls.splice(+d.dataset.cdel,1);save('tc-calls',calls);drawC()}});
+const tel=n=>String(n).replace(/[^\d+]/g,'');
+const drawC=()=>{$('cList').innerHTML=calls.map((c,i)=>`<div class="btn l" style="cursor:default"><a href="tel:${esc(tel(c.t))}" style="flex:1;text-decoration:none;min-height:44px;display:flex;flex-direction:column;justify-content:center"><span>${esc(c.n)}</span><small>${esc(c.t)}</small></a><a class="rb" href="tel:${esc(tel(c.t))}" aria-label="Anrufen" style="display:grid;place-items:center;text-decoration:none">${svg('telefon').replace('stroke-width="3"','stroke-width="4" width="24" height="24"')}</a><a class="rb ghost" href="facetime-audio:${esc(tel(c.t))}" aria-label="FaceTime Audio" style="display:grid;place-items:center;text-decoration:none;font-size:13px">FT</a><button class="x" data-cdel="${i}" aria-label="löschen">×</button></div>`).join('')||'<p class="note">Noch keine Favoriten.</p>'};
+$('cList').addEventListener('click',e=>{const d=e.target.closest('[data-cdel]');if(d){calls.splice(+d.dataset.cdel,1);save('tc-calls',calls);drawC()}});
 $('cAdd').onsubmit=e=>{e.preventDefault();const n=$('cName').value.trim(),t=$('cNum').value.trim();if(n&&t){calls.push({n,t});save('tc-calls',calls);$('cName').value=$('cNum').value='';drawC()}};
-$('dial').oninput=e=>{$('dialBtn').href=tel(e.target.value)};
+$('dial').oninput=e=>{$('dialBtn').href='tel:'+tel(e.target.value)};
+if('contacts' in navigator&&'ContactsManager' in window){$('cPick').hidden=false;$('cPick').onclick=async()=>{try{const a=await navigator.contacts.select(['name','tel'],{multiple:true});a.forEach(c=>{if(c.tel?.[0])calls.push({n:c.name?.[0]||c.tel[0],t:c.tel[0]})});save('tc-calls',calls);drawC()}catch(e){}}}else $('cPickNote').hidden=false;
 
-drawR();drawP();drawC();searchR('');show();
+/* ================= Akku & Laden ================= */
+let soc=load('tc-soc',80);$('soc').value=soc;
+const drawSoc=()=>{const cold=wxT!=null&&wxT<5,k=75*soc/100*(cold?.7:.9);$('socV').textContent=soc+' %';$('rng').textContent=Math.round(k)+' km';
+  $('rngNote').textContent=(cold?'Bei Kälte (unter 5 °C) sinkt die Reichweite deutlich. ':'')+'Grobe Schätzung ausgehend von 75 km Normreichweite.'+(R?` Deine Route: ${km(R.len)} – ${R.len/1000<k?'sollte reichen.':'wird knapp, lieber vorher laden!'}`:'')};
+$('soc').oninput=e=>{soc=+e.target.value;save('tc-soc',soc);drawSoc()};
+let chAt=null;
+async function loadCharge(){drawSoc();if(!S.me){$('lList').innerHTML='<p class="note">Warte auf Standort …</p>';return}if(chAt&&dist(chAt,S.me)<1000)return;chAt=S.me;
+  try{const a=await near('[amenity=charging_station]',8000,12);$('lList').innerHTML=a.map((x,i)=>`<button class="btn l" data-lc="${i}"><span>${esc(x.tags.name||x.tags.operator||'Ladestation')}<small>${km(x.d)}${x.tags.socket?.schuko?' · Schuko':''}${x.tags['socket:type2']?' · Typ 2':''}${x.tags.fee==='no'?' · kostenlos':''}</small></span><span class="x">›</span></button>`).join('')||'<p class="note">Keine Ladestation im Umkreis von 8 km gefunden.</p>';
+    $('lList').onclick=e=>{const b=e.target.closest('[data-lc]');if(b){const x=a[+b.dataset.lc];location.hash='navi';goTo({t:x.tags.name||'Ladestation',s:x.tags.operator||'',lat:x.lat,lon:x.lon})}}}
+  catch(e){chAt=null;$('lList').innerHTML='<p class="note">Gerade nicht erreichbar.</p>'}}
+
+/* ================= Parkplatz ================= */
+let park=load('tc-park',null);
+function drawPark(){if(view!=='parken')return;if(!park){$('pkBox').innerHTML='<p class="note" style="margin:0">Noch kein Parkplatz gemerkt.</p>';return}
+  const d=S.me?dist(S.me,[park.lat,park.lon]):null;
+  $('pkBox').innerHTML=`<b style="font-size:22px">${d!=null?km(d)+' entfernt':'Gespeichert'}</b><div class="note">Geparkt ${new Date(park.t).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})}${park.note?' · '+esc(park.note):''}</div>
+  <div class="row"><a class="btn y" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${park.lat},${park.lon}">Zu Fuß hin (Google)</a><a class="btn" target="_blank" rel="noopener" href="https://maps.apple.com/?dirflg=w&daddr=${park.lat},${park.lon}">Apple Karten</a></div>`}
+$('pkSet').onclick=()=>{if(!S.me){$('pkBox').innerHTML='<p class="note">Kein Standort – bitte erlauben.</p>';return}park={lat:S.me[0],lon:S.me[1],t:Date.now(),note:$('pkNote').value.trim()};save('tc-park',park);drawPark()};
+$('pkDel').onclick=()=>{park=null;save('tc-park',null);drawPark()};
+
+/* ================= Wetter ================= */
+let wxDone=false,wxT=null;
+const WX=c=>c===0?'Klar':c<=2?'Leicht bewölkt':c===3?'Bewölkt':c<=48?'Nebel':c<=57?'Nieselregen':c<=67?'Regen':c<=77?'Schnee':c<=82?'Regenschauer':c<=86?'Schneeschauer':'Gewitter';
+async function loadWx(force){if(!S.me||(wxDone&&!force))return;wxDone=true;
+  try{const j=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${S.me[0].toFixed(3)}&longitude=${S.me[1].toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation&hourly=precipitation_probability,temperature_2m&forecast_hours=8&timezone=auto`);
+    const c=j.current;wxT=c.temperature_2m;$('wx').textContent=Math.round(c.temperature_2m)+'° '+WX(c.weather_code);
+    $('wxBox').innerHTML=`<div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap"><span style="font-size:64px;font-weight:800;line-height:1">${Math.round(c.temperature_2m)}°</span><b style="font-size:24px">${WX(c.weather_code)}</b></div><div class="note">Gefühlt ${Math.round(c.apparent_temperature)}° · Wind ${Math.round(c.wind_speed_10m)} km/h</div>`;
+    const pr=j.hourly.precipitation_probability,tm=j.hourly.time;const maxP=Math.max(...pr.slice(0,4));
+    $('wxRain').innerHTML=pr.map((p,i)=>`<div style="display:flex;align-items:center;gap:10px;margin:4px 0"><span style="width:3.2em;white-space:nowrap">${tm[i].slice(11,16)}</span><div style="flex:1;height:14px;border-radius:7px;background:var(--line)"><div style="width:${p}%;height:100%;border-radius:7px;background:var(--acc)"></div></div><span style="width:3em;text-align:right">${p}%</span></div>`).join('')+(maxP>=50?'<div class="warn">Regen wahrscheinlich – beim Dolcevita das Verdeck schließen.</div>':'');
+    drawSoc()}catch(e){wxDone=false;$('wxBox').innerHTML='<p class="note">Wetter gerade nicht erreichbar.</p>'}}
+
+/* ================= Fahrt ================= */
+function drawTrip(){const v=trip.t>0?trip.d/trip.t*3.6:0;$('trip').innerHTML=[['Strecke',km(trip.d)],['Fahrzeit',trip.t?mins(trip.t):'–'],['Ø Tempo',Math.round(v)+' km/h'],['Max. Tempo',Math.round(trip.max)+' km/h'],['Seit',new Date(trip.start).toLocaleDateString('de-DE')],['Akku-Verbrauch ca.',Math.round(trip.d/1000/75*100)+' %']].map(([a,b])=>`<div class="card"><div class="note">${a}</div><b style="font-size:26px">${b}</b></div>`).join('')}
+$('tripReset').onclick=()=>{trip={d:0,t:0,max:0,start:Date.now()};save('tc-trip',trip);drawTrip()};
+
+/* ================= Einstellungen ================= */
+const TH=[['','Automatisch','#bfe6d8','#0d2a2c'],['mint','Mint','#bfe6d8','#ffd23f'],['nacht','Nacht','#0d2a2c','#ffd23f'],['schwarz','Schwarz','#000','#ffd23f'],['hell','Hell','#eef0f3','#1a73e8'],['corallo','Corallo','#ffd9cf','#ff6b4a'],['ozean','Ozean','#0b2545','#4cc9f0'],['sonne','Sonne','#ffe680','#ff8a00']];
+const drawTh=()=>{$('themes').innerHTML=TH.map(([k,n,a,b])=>`<button class="btn${set.th===k?' on':''}" data-th="${k}" style="justify-content:flex-start"><span style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,${a} 55%,${b} 55%);border:2px solid var(--line);flex:none"></span>${n}</button>`).join('')};
+$('themes').onclick=e=>{const b=e.target.closest('[data-th]');if(b){set.th=b.dataset.th;save('tc-set',set);applyTheme();drawTh()}};
+$('optVoice').checked=set.voice;$('optCam').checked=set.cam;
+$('optVoice').onchange=e=>{set.voice=e.target.checked;save('tc-set',set)};
+$('optCam').onchange=e=>{set.cam=e.target.checked;save('tc-set',set);if(!set.cam){cams=[];camAt=null;curCam=null}checkCams();ui()};
+$('wipe').onclick=()=>$('wipeAsk').hidden=false;
+$('wipeYes').onclick=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('tc-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.href=REDIR};
+
+/* Start */
+drawR();drawP();drawC();drawTh();drawSoc();startGeo();show();
 }
 </script>
 </body>
